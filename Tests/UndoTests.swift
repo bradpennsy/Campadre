@@ -3,7 +3,7 @@ import Testing
 
 @MainActor
 struct UndoTests {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "TravelMapUndoTests-\(UUID().uuidString)")
+    let folder = FileManager.default.temporaryDirectory.appending(path: "CampadreUndoTests-\(UUID().uuidString)")
     let store: TravelStore
     let pin: PinDraft
     let moab: Place

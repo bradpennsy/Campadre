@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct TravelMapApp: App {
+struct CampadreApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var store: TravelStore
     @State private var pin: PinDraft
@@ -17,7 +17,7 @@ struct TravelMapApp: App {
     }
 
     var body: some Scene {
-        Window("Travel Map", id: MainWindow.id) {
+        Window("Campadre", id: MainWindow.id) {
             ContentView()
                 .environment(store)
                 .environment(pin)
@@ -30,7 +30,7 @@ struct TravelMapApp: App {
         .defaultSize(width: 1240, height: 780)
         .commands { AppCommands(store: store, files: files, window: window) }
 
-        Window("Travel Map Help", id: HelpView.window) {
+        Window("Campadre Help", id: HelpView.window) {
             HelpView().followsTheme()
         }
         .windowResizability(.contentMinSize)

@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// A saved map and its pictures, together in one file.
 struct Backup {
     /// A folder that Finder shows as a single file.
-    static let type = UTType(exportedAs: "com.bradpennsy.travelmap.backup", conformingTo: .package)
+    static let type = UTType(exportedAs: "com.bradpennsy.campadre.backup", conformingTo: .package)
 
     static let historyName = "travel.json"
     static let photosName = "Photos"

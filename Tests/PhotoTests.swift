@@ -3,7 +3,7 @@ import Testing
 
 @MainActor
 struct PhotoTests {
-    let root = FileManager.default.temporaryDirectory.appending(path: "TravelMapPhotoTests-\(UUID().uuidString)")
+    let root = FileManager.default.temporaryDirectory.appending(path: "CampadrePhotoTests-\(UUID().uuidString)")
 
     /// A store whose removed pictures go to a folder standing in for the Trash.
     func store(_ name: String = "map") throws -> TravelStore {
@@ -107,7 +107,7 @@ struct PhotoTests {
 
     @Test func aBackupBringsItsPicturesToAnotherMac() throws {
         defer { try? FileManager.default.removeItem(at: root) }
-        let old = try self.store("old"), new = try self.store("new"), file = root.appending(path: "Backup.travelmap")
+        let old = try self.store("old"), new = try self.store("new"), file = root.appending(path: "Backup.campadre")
         let a = try old.photos.add(picture("a.png"))
         old.update { $0.places = [place(old, photos: [a])] }
         try old.backup().write(to: file, options: .atomic, originalContentsURL: nil)

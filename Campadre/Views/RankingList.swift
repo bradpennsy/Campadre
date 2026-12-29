@@ -46,7 +46,7 @@ struct RankingList: View {
                 Spacer()
                 Button("Help", systemImage: "questionmark.circle") { openWindow(id: HelpView.window) }
                     .labelStyle(.iconOnly)
-                    .help("How to use Travel Map")
+                    .help("How to use Campadre")
                 SettingsLink { Label("Settings", systemImage: "gearshape").labelStyle(.iconOnly) }
                     .help("Settings")
             }

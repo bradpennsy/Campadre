@@ -23,12 +23,12 @@ final class TravelStore {
     /// Off when an unreadable history is still sitting at `fileURL`, so it can't be overwritten.
     private var canSave = true
 
-    /// `~/Library/Application Support/Travel Map`, unless launched with `-TravelDataFolder <path>` for a trial run.
+    /// `~/Library/Application Support/Campadre`, unless launched with `-TravelDataFolder <path>` for a trial run.
     static var defaultFolder: URL {
         if let path = UserDefaults.standard.string(forKey: "TravelDataFolder") {
             return URL(filePath: path, directoryHint: .isDirectory)
         }
-        return URL.applicationSupportDirectory.appending(path: "Travel Map", directoryHint: .isDirectory)
+        return URL.applicationSupportDirectory.appending(path: "Campadre", directoryHint: .isDirectory)
     }
 
     init(folder: URL, photos: PhotoFiles? = nil) {

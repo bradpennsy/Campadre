@@ -1,4 +1,4 @@
-name: TravelMap
+name: Campadre
 options:
   bundleIdPrefix: com.bradpennsy
   deploymentTarget:
@@ -11,53 +11,51 @@ settings:
   CODE_SIGN_STYLE: Manual
   CODE_SIGN_IDENTITY: "-"
 targets:
-  TravelMap:
+  Campadre:
     type: application
     platform: macOS
     sources:
-      - path: TravelMap
+      - path: Campadre
         excludes:
           - "**/.DS_Store"
     info:
-      path: TravelMap/Info.plist
+      path: Campadre/Info.plist
       properties:
-        CFBundleDisplayName: Travel Map
+        CFBundleDisplayName: Campadre
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
         LSApplicationCategoryType: public.app-category.travel
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         # Backups are folders holding the map and its photos; this makes Finder show each as one file.
         UTExportedTypeDeclarations:
-          - UTTypeIdentifier: com.bradpennsy.travelmap.backup
-            UTTypeDescription: Travel Map Backup
+          - UTTypeIdentifier: com.bradpennsy.campadre.backup
+            UTTypeDescription: Campadre Backup
             UTTypeConformsTo: [com.apple.package]
             UTTypeTagSpecification:
-              public.filename-extension: [travelmap]
+              public.filename-extension: [campadre]
     settings:
-      PRODUCT_NAME: Travel Map
-      PRODUCT_MODULE_NAME: TravelMap
-      PRODUCT_BUNDLE_IDENTIFIER: com.bradpennsy.travelmap
+      PRODUCT_BUNDLE_IDENTIFIER: com.bradpennsy.campadre
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       ENABLE_HARDENED_RUNTIME: NO
   # Compiles the model and geometry directly instead of launching the app,
   # so running tests can never touch the real travel history.
-  TravelMapTests:
+  CampadreTests:
     type: bundle.unit-test
     platform: macOS
     sources:
       - path: Tests
-      - path: TravelMap/Model
-      - path: TravelMap/Geo
-      - path: TravelMap/Resources/states-10m.json
+      - path: Campadre/Model
+      - path: Campadre/Geo
+      - path: Campadre/Resources/states-10m.json
         buildPhase: resources
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: com.bradpennsy.travelmap.tests
+      PRODUCT_BUNDLE_IDENTIFIER: com.bradpennsy.campadre.tests
       GENERATE_INFOPLIST_FILE: YES
 schemes:
-  TravelMap:
+  Campadre:
     build:
       targets:
-        TravelMap: all
+        Campadre: all
     test:
       targets:
-        - TravelMapTests
+        - CampadreTests

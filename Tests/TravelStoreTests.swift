@@ -3,7 +3,7 @@ import Testing
 
 @MainActor
 struct TravelStoreTests {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "TravelMapTests-\(UUID().uuidString)")
+    let folder = FileManager.default.temporaryDirectory.appending(path: "CampadreTests-\(UUID().uuidString)")
     var file: URL { folder.appending(path: "travel.json") }
 
     @Test func changesSurviveReopening() throws {

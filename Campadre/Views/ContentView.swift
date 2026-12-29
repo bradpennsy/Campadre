@@ -44,7 +44,7 @@ struct ContentView: View {
             }
             .background(detail.marker)
             .background(Color(nsColor: .windowBackgroundColor))
-            .navigationTitle(openState?.name ?? "Travel Map")
+            .navigationTitle(openState?.name ?? "Campadre")
             .navigationSubtitle(subtitle)
             .toolbar {
                 ToolbarItem(placement: .principal) {

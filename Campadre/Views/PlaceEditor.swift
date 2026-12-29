@@ -121,7 +121,7 @@ struct PlaceEditor: View {
         .confirmationDialog("Delete this place?", isPresented: $confirmingDelete) {
             Button("Delete", role: .destructive, action: delete)
         } message: {
-            Text("The pin, its notes and its photos will be removed. You can bring them back with Undo until you quit Travel Map.")
+            Text("The pin, its notes and its photos will be removed. You can bring them back with Undo until you quit Campadre.")
         }
     }
 

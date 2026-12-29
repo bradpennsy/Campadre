@@ -61,7 +61,7 @@ struct AppCommands: Commands {
             Divider()
         }
         CommandGroup(replacing: .help) {
-            Button("Travel Map Help", systemImage: "questionmark.circle") { openWindow(id: HelpView.window) }
+            Button("Campadre Help", systemImage: "questionmark.circle") { openWindow(id: HelpView.window) }
                 .keyboardShortcut("?")
         }
     }

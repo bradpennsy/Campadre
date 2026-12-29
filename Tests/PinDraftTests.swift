@@ -3,7 +3,7 @@ import Testing
 
 @MainActor
 struct PinDraftTests {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "TravelMapPinTests-\(UUID().uuidString)")
+    let folder = FileManager.default.temporaryDirectory.appending(path: "CampadrePinTests-\(UUID().uuidString)")
     let store: TravelStore
     let pin: PinDraft
     let moab: Place

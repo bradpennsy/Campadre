@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Travel Map</string>
+	<string>Campadre</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -32,14 +32,14 @@
 				<string>com.apple.package</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Travel Map Backup</string>
+			<string>Campadre Backup</string>
 			<key>UTTypeIdentifier</key>
-			<string>com.bradpennsy.travelmap.backup</string>
+			<string>com.bradpennsy.campadre.backup</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
-					<string>travelmap</string>
+					<string>campadre</string>
 				</array>
 			</dict>
 		</dict>

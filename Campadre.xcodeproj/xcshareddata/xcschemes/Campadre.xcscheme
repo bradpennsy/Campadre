@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "F5011ACABCFCAA8F54D16353"
-               BuildableName = "TravelMap.app"
-               BlueprintName = "TravelMap"
-               ReferencedContainer = "container:TravelMap.xcodeproj">
+               BlueprintIdentifier = "FF4B917A2D208A6DE6961B6C"
+               BuildableName = "Campadre.app"
+               BlueprintName = "Campadre"
+               ReferencedContainer = "container:Campadre.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -32,10 +32,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "F5011ACABCFCAA8F54D16353"
-            BuildableName = "TravelMap.app"
-            BlueprintName = "TravelMap"
-            ReferencedContainer = "container:TravelMap.xcodeproj">
+            BlueprintIdentifier = "FF4B917A2D208A6DE6961B6C"
+            BuildableName = "Campadre.app"
+            BlueprintName = "Campadre"
+            ReferencedContainer = "container:Campadre.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -44,10 +44,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "C4F42E1F146B40D03D65382D"
-               BuildableName = "TravelMapTests.xctest"
-               BlueprintName = "TravelMapTests"
-               ReferencedContainer = "container:TravelMap.xcodeproj">
+               BlueprintIdentifier = "7826370A3CDF2EA3A4A7C43B"
+               BuildableName = "CampadreTests.xctest"
+               BlueprintName = "CampadreTests"
+               ReferencedContainer = "container:Campadre.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -68,10 +68,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "F5011ACABCFCAA8F54D16353"
-            BuildableName = "TravelMap.app"
-            BlueprintName = "TravelMap"
-            ReferencedContainer = "container:TravelMap.xcodeproj">
+            BlueprintIdentifier = "FF4B917A2D208A6DE6961B6C"
+            BuildableName = "Campadre.app"
+            BlueprintName = "Campadre"
+            ReferencedContainer = "container:Campadre.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -85,10 +85,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "F5011ACABCFCAA8F54D16353"
-            BuildableName = "TravelMap.app"
-            BlueprintName = "TravelMap"
-            ReferencedContainer = "container:TravelMap.xcodeproj">
+            BlueprintIdentifier = "FF4B917A2D208A6DE6961B6C"
+            BuildableName = "Campadre.app"
+            BlueprintName = "Campadre"
+            ReferencedContainer = "container:Campadre.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

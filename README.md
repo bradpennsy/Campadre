@@ -1,4 +1,4 @@
-# Travel Map
+# Campadre
 
 A Mac app for keeping track of the US states you've been to, and what you did there: drove through, camped, stayed in a hotel, boondocked, or anything else you add.
 
@@ -22,18 +22,18 @@ It has light and dark themes, larger text sizes and a built-in guide.
 
 There's no ready-made download yet. You need a Mac with macOS 15 or later and Xcode (last built with Xcode 27.3).
 
-1. Open `TravelMap.xcodeproj` in Xcode.
+1. Open `Campadre.xcodeproj` in Xcode.
 2. Press Command-R.
 
 You don't need a paid Apple developer account.
 
 ## Your data
 
-Your map stays on your Mac, in `~/Library/Application Support/Travel Map`. There's no account and no tracking. The app goes online for Apple's maps and place search, and Street View opens Google's website.
+Your map stays on your Mac, in `~/Library/Application Support/Campadre`. There's no account and no tracking. The app goes online for Apple's maps and place search, and Street View opens Google's website.
 
 ## For developers
 
-- `TravelMap/Model` holds the data, saving and undo. `TravelMap/Geo` holds the map shapes and place search. `TravelMap/Views` is the interface, in SwiftUI.
+- `Campadre/Model` holds the data, saving and undo. `Campadre/Geo` holds the map shapes and place search. `Campadre/Views` is the interface, in SwiftUI.
 - Press Command-U to run the tests. They never touch your own map.
 - The Xcode project is generated from `project.yml`. After adding a file, run `xcodegen generate` ([XcodeGen](https://github.com/yonaskolb/XcodeGen)).
 - To try the app with a separate map, launch it with `-TravelDataFolder <folder>`.
@@ -41,7 +41,7 @@ Your map stays on your Mac, in `~/Library/Application Support/Travel Map`. There
 
 ## Credits
 
-The state outlines come from [us-atlas](https://github.com/topojson/us-atlas) by Michael Bostock, based on US Census Bureau maps. It's under the [ISC license](TravelMap/Resources/us-atlas-LICENSE.txt).
+The state outlines come from [us-atlas](https://github.com/topojson/us-atlas) by Michael Bostock, based on US Census Bureau maps. It's under the [ISC license](Campadre/Resources/us-atlas-LICENSE.txt).
 
 ## License
 

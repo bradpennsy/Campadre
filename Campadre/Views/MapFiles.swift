@@ -21,7 +21,7 @@ final class MapFiles {
 
     func backUp() {
         do {
-            saving = SavedFile(contents: try store.backup(), type: Backup.type, name: "Travel Map backup \(Self.today)")
+            saving = SavedFile(contents: try store.backup(), type: Backup.type, name: "Campadre backup \(Self.today)")
         } catch {
             question = .failed("The backup couldn't be made. \(error.localizedDescription)")
         }
@@ -30,7 +30,7 @@ final class MapFiles {
     func restore() { choosingBackup = true }
 
     func export() {
-        saving = SavedFile(contents: FileWrapper(regularFileWithContents: store.data.spreadsheet()), type: .commaSeparatedText, name: "Travel Map \(Self.today)")
+        saving = SavedFile(contents: FileWrapper(regularFileWithContents: store.data.spreadsheet()), type: .commaSeparatedText, name: "Campadre \(Self.today)")
     }
 
     func clearMap() { question = .clearMap }
@@ -56,7 +56,7 @@ final class MapFiles {
         do {
             let url = try picked.get()
             guard let backup = try? Backup(contentsOf: url) else {
-                return .failed("“\(url.lastPathComponent)” isn't a Travel Map backup. Your map hasn't changed.")
+                return .failed("“\(url.lastPathComponent)” isn't a Campadre backup. Your map hasn't changed.")
             }
             return .restore(backup)
         } catch {
@@ -89,7 +89,7 @@ final class MapFiles {
         }
 
         func message(now: TravelData) -> String {
-            let undo = "If you change your mind, choose Undo from the Edit menu before you quit Travel Map. After that, only a backup can bring it back."
+            let undo = "If you change your mind, choose Undo from the Edit menu before you quit Campadre. After that, only a backup can bring it back."
             return switch self {
             case .clearMap: "This removes \(now.travelSummary). Your visit types and their order stay. \(undo)"
             case .clearEverything: "This removes \(now.summary). You'll start over with the original four types. \(undo)"
