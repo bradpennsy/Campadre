@@ -1,0 +1,123 @@
+import AppKit
+import SwiftUI
+
+/// What the menu bar asks of the main window. The window answers each request as its count goes up.
+@MainActor @Observable
+final class MainWindow {
+    static let id = "main"
+
+    /// Whether a state is open, so there is a US map to go back to.
+    var isShowingState = false
+    var backRequests = 0
+    var findRequests = 0
+}
+
+/// The app's own menu bar commands.
+struct AppCommands: Commands {
+    let store: TravelStore
+    let files: MapFiles
+    let window: MainWindow
+
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
+
+    var body: some Commands {
+        CommandGroup(replacing: .importExport) {
+            Button("Back Up…", systemImage: "externaldrive") { files.backUp() }
+            Button("Restore from Backup…", systemImage: "clock.arrow.circlepath") { files.restore() }
+            Divider()
+            Button("Export Spreadsheet…", systemImage: "square.and.arrow.up") { files.export() }
+                .disabled(files.isMapEmpty)
+        }
+        CommandGroup(replacing: .undoRedo) {
+            let editing = Editing(history: store.history)
+            Button(editing.undoTitle, systemImage: "arrow.uturn.backward") { editing.undo() }
+                .keyboardShortcut("z")
+                .disabled(!editing.canUndo)
+            Button(editing.redoTitle, systemImage: "arrow.uturn.forward") { editing.redo() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!editing.canRedo)
+        }
+        CommandGroup(after: .textEditing) {
+            Button("Find a Place", systemImage: "magnifyingglass") {
+                // Help or Settings may be in front of it.
+                openWindow(id: MainWindow.id)
+                window.findRequests += 1
+            }
+            .keyboardShortcut("f")
+        }
+        SidebarCommands()
+        CommandGroup(before: .toolbar) {
+            Button("Back to US Map", systemImage: "chevron.backward") { window.backRequests += 1 }
+                .keyboardShortcut("[")
+                .disabled(!window.isShowingState)
+            Divider()
+            Button("Bigger Text", systemImage: "textformat.size.larger") { textSize = textSize.bigger ?? textSize }
+                .keyboardShortcut("+")
+                .disabled(textSize.bigger == nil)
+            Button("Smaller Text", systemImage: "textformat.size.smaller") { textSize = textSize.smaller ?? textSize }
+                .keyboardShortcut("-")
+                .disabled(textSize.smaller == nil)
+            Divider()
+        }
+        CommandGroup(replacing: .help) {
+            Button("Travel Map Help", systemImage: "questionmark.circle") { openWindow(id: HelpView.window) }
+                .keyboardShortcut("?")
+        }
+    }
+}
+
+/// Decides what Undo and Redo act on: text being typed, or the map and any open pin, whichever changed last.
+@MainActor
+struct Editing {
+    let history: UndoHistory
+    var typing = Typing.shared
+
+    /// Text being typed that changed after the latest step on the map.
+    private func text(since step: UndoHistory.Step?) -> UndoManager? {
+        guard let changed = typing.lastChange, changed > step?.date ?? .distantPast else { return nil }
+        return typing.text?.undoManager
+    }
+
+    private var textUndo: UndoManager? { text(since: history.undos.last).flatMap { $0.canUndo ? $0 : nil } }
+    private var textRedo: UndoManager? { text(since: history.redos.last).flatMap { $0.canRedo ? $0 : nil } }
+
+    var canUndo: Bool { textUndo != nil || !history.undos.isEmpty }
+    var canRedo: Bool { textRedo != nil || !history.redos.isEmpty }
+    var undoTitle: String { title("Undo", textUndo != nil ? "Typing" : history.undos.last?.name) }
+    var redoTitle: String { title("Redo", textRedo != nil ? "Typing" : history.redos.last?.name) }
+
+    private func title(_ verb: String, _ change: String?) -> String { change.map { "\(verb) \($0)" } ?? verb }
+
+    func undo() { if let textUndo { textUndo.undo() } else { history.undo() } }
+    func redo() { if let textRedo { textRedo.redo() } else { history.redo() } }
+}
+
+/// Knows which text is being typed in, if any.
+@MainActor @Observable
+final class Typing {
+    static let shared = Typing()
+
+    @ObservationIgnored private(set) weak var text: NSTextView?
+    /// When it last changed. Nil when nothing is being typed.
+    private(set) var lastChange: Date?
+
+    private init() {
+        for name in [NSText.didChangeNotification, NSText.didEndEditingNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                // Delivered on the main thread, as asked for above.
+                nonisolated(unsafe) let view = note.object as? NSTextView
+                let ended = note.name == NSText.didEndEditingNotification
+                MainActor.assumeIsolated {
+                    if !ended {
+                        self?.text = view
+                        self?.lastChange = .now
+                    } else if self?.text === view {
+                        self?.text = nil
+                        self?.lastChange = nil
+                    }
+                }
+            }
+        }
+    }
+}

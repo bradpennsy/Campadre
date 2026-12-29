@@ -1,0 +1,64 @@
+import SwiftUI
+
+/// The Settings window: how the app looks, and what to do with the saved history.
+struct SettingsView: View {
+    @Environment(TravelStore.self) private var store
+    @AppStorage(PreferenceKey.theme) private var theme = AppTheme.auto
+    @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
+    @AppStorage(PreferenceKey.mapStyle) private var mapStyle = StateMapStyle.standard
+    /// Its own, so the questions appear over this window.
+    @State private var files: MapFiles
+
+    init(store: TravelStore) { _files = State(initialValue: MapFiles(store: store)) }
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Theme", selection: $theme) {
+                    ForEach(AppTheme.allCases) { Text($0.name) }
+                }
+                Picker("Text size", selection: $textSize) {
+                    ForEach(TextSize.allCases) { Text($0.name) }
+                }
+                Picker("State map", selection: $mapStyle) {
+                    ForEach(StateMapStyle.allCases) { Text($0.name) }
+                }
+            } header: {
+                Text("Appearance").text(.heading)
+            }
+            .pickerStyle(.segmented)
+
+            Section {
+                row("Save a copy you can restore later, photos included.", "Back Up…") { files.backUp() }
+                row("Replace your map with one you backed up.", "Restore…") { files.restore() }
+                row("Save your states and places as a spreadsheet for Numbers or Excel.", "Export…") { files.export() }
+                    .disabled(files.isMapEmpty)
+            } header: {
+                Text("Your data").text(.heading)
+            } footer: {
+                Text("Your map has \(store.data.summary). It's stored only on this Mac.").note()
+            }
+
+            Section {
+                row("Remove all states and places. Your visit types stay.", "Clear Map…") { files.clearMap() }
+                    .disabled(files.isMapEmpty)
+                row("Remove everything and go back to the original visit types.", "Clear Everything…") { files.clearEverything() }
+            } header: {
+                Text("Clear data").text(.heading)
+            }
+        }
+        .formStyle(.grouped)
+        .text(.body)
+        .frame(width: 480 + textSize.extraWidth * 1.8)
+        .fixedSize(horizontal: false, vertical: true)
+        .fileWindows(for: files)
+    }
+
+    private func row(_ text: String, _ button: String, action: @escaping () -> Void) -> some View {
+        LabeledContent {
+            Button(sized: button, action: action)
+        } label: {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
