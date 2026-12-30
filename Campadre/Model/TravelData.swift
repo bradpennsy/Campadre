@@ -66,6 +66,8 @@ struct TravelData: Codable, Equatable, Sendable {
     var manualMarks: [String: Set<UUID>] = [:]
     var places: [Place] = []
     var trips: [Trip] = []
+    /// Where trips start unless they say otherwise.
+    var home: StartPoint?
 
     /// The first four stay distinct for color-blind readers on both light and dark backgrounds.
     static let palette = ["C2410C", "0F9D8A", "2F66C8", "C58F1C", "7C3AED", "BE185D", "4D7C0F", "92603A", "64748B", "0E7490"]
@@ -127,7 +129,7 @@ struct TravelData: Codable, Equatable, Sendable {
 
     // MARK: Changing
 
-    /// Forgets every state, place and trip. The visit types and their ranking stay.
+    /// Forgets every state, place and trip. Home stays, and so do the visit types and their ranking.
     mutating func clearTravels() {
         manualMarks = [:]
         places = []
@@ -197,7 +199,8 @@ extension TravelData {
     init(from decoder: Decoder) throws {
         let saved = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(types: saved.decode([StayType].self, forKey: .types), manualMarks: saved.decode([String: Set<UUID>].self, forKey: .manualMarks),
-                      places: saved.decode([Place].self, forKey: .places), trips: saved.decodeIfPresent([Trip].self, forKey: .trips) ?? [])
+                      places: saved.decode([Place].self, forKey: .places), trips: saved.decodeIfPresent([Trip].self, forKey: .trips) ?? [],
+                      home: saved.decodeIfPresent(StartPoint.self, forKey: .home))
         dropLostStops()
     }
 }

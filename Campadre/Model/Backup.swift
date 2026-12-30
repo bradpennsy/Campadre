@@ -53,6 +53,8 @@ extension TravelStore {
         }
         var restored = backup.data
         for i in restored.places.indices { restored.places[i].photos.removeAll { !photos.exists($0) } }
+        // One from before home was set shouldn't take it away.
+        restored.home = restored.home ?? data.home
         update("Restore Backup") { $0 = restored }
     }
 }

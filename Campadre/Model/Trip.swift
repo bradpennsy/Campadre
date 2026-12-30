@@ -44,6 +44,8 @@ struct Trip: Codable, Identifiable, Hashable, Sendable {
     var start: CalendarDay
     /// Roughly when it should be over.
     var end: CalendarDay?
+    /// Where it sets out from. Nil for home, wherever that is set to.
+    var origin: Origin?
     var stops: [Stop] = []
     /// Places to fit in somewhere, or that were skipped.
     var maybe: [Stop] = []
@@ -120,7 +122,7 @@ extension TravelData {
         return byStart.last { $0.start <= today && today <= lastDay(of: $0) } ?? byStart.first { $0.start > today } ?? byStart.last
     }
 
-    private func lastDay(of trip: Trip) -> CalendarDay {
+    func lastDay(of trip: Trip) -> CalendarDay {
         max(trip.end ?? trip.start, itinerary(for: trip).days.last?.departure ?? trip.start)
     }
 
@@ -137,10 +139,10 @@ extension TravelData {
         }
     }
 
-    /// Adds a stop after another one, or at the end. It never goes before one already made.
-    mutating func add(_ stop: Stop, to trip: UUID, after other: UUID? = nil) {
+    /// Adds a stop before another one, or at the end. It never goes before one already made.
+    mutating func add(_ stop: Stop, to trip: UUID, before other: UUID? = nil) {
         change(trip) { trip in
-            let spot = trip.stops.firstIndex { $0.id == other }.map { $0 + 1 } ?? trip.stops.count
+            let spot = trip.stops.firstIndex { $0.id == other } ?? trip.stops.count
             trip.stops.insert(stop, at: max(spot, trip.madeCount))
         }
     }

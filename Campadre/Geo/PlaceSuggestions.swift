@@ -113,7 +113,8 @@ private final class Completer: NSObject, MKLocalSearchCompleterDelegate {
         completer.region = region
         completer.resultTypes = [.address, .pointOfInterest, .physicalFeature]
         let timeout = Task {
-            try await Task.sleep(for: .seconds(8))
+            // Usually takes one or two, but on a weak signal it may never answer, and search is waiting to step in.
+            try await Task.sleep(for: .seconds(4))
             finish(.failure(MKError(.serverFailure)))
         }
         defer { timeout.cancel() }

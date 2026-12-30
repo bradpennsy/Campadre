@@ -10,6 +10,12 @@ struct FoundPlace: Identifiable {
     let state: USState
 }
 
+extension StartPoint {
+    init(_ place: FoundPlace) {
+        self.init(name: place.name, address: PlaceFinder.withoutCountry(place.address), latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
+    }
+}
+
 /// Finds places with Apple's map search, in one state or across the country.
 enum PlaceFinder {
     /// The 48 states. Alaska and Hawaii are found by the search that only favors this area.

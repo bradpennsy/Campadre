@@ -14,6 +14,13 @@ final class PlaceSearch {
     private(set) var results: [PlaceSuggestion] = []
     private(set) var message: String?
 
+    /// Whether whole states are listed too.
+    @ObservationIgnored private let findsStates: Bool
+    /// The most rows to list.
+    @ObservationIgnored private let most: Int
+
+    init(findsStates: Bool = true, most: Int = 7) { (self.findsStates, self.most) = (findsStates, most) }
+
     /// Where the search box is, so the results can line up under it.
     @ObservationIgnored let box = ViewLocator()
 
@@ -32,7 +39,7 @@ final class PlaceSearch {
     /// Searches one state or, with no state, the whole country. Meant to be cancelled when the typing changes.
     func run(in state: USState?, near area: MKCoordinateRegion? = nil) async {
         let text = query.trimmingCharacters(in: .whitespaces)
-        states = state == nil ? PlaceFinder.states(matching: text) : []
+        states = state == nil && findsStates ? PlaceFinder.states(matching: text) : []
         // Old results go right away, so Return can't pick one that doesn't match what's typed.
         results = []
         guard text.count >= 2 else {
@@ -46,7 +53,7 @@ final class PlaceSearch {
         do {
             let found = try await PlaceFinder.suggestions(matching: text, in: state, near: area)
             guard !Task.isCancelled else { return }
-            results = Array(found.prefix(7 - min(states.count, 6)))
+            results = Array(found.prefix(most - min(states.count, most - 1)))
             message = !results.isEmpty || !states.isEmpty ? nil
                 : state.map { "Nothing found in \($0.name). You can click the map instead." } ?? "Nothing found in the US."
         } catch {
@@ -126,6 +133,7 @@ struct SearchResults: View {
     let search: PlaceSearch
     let state: USState?
     var stateDetail = "Open this state"
+    var width: CGFloat = 340
     let picked: (PlaceSearch.Pick) -> Void
 
     var body: some View {
@@ -148,7 +156,7 @@ struct SearchResults: View {
             }
         }
         .padding(5)
-        .frame(width: 340, alignment: .leading)
+        .frame(width: width, alignment: .leading)
         .background(.regularMaterial, in: .rect(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).stroke(.separator) }
         .shadow(color: .black.opacity(0.2), radius: 12, y: 4)

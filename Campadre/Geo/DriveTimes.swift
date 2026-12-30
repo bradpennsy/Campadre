@@ -57,12 +57,12 @@ final class DriveTimes {
         known = (try? JSONDecoder().decode([String: Drive].self, from: Data(contentsOf: file))) ?? [:]
     }
 
-    func drive(from: Stop, to: Stop) -> Drive? { known[Self.key(from, to)] }
+    func drive(from: any Spot, to: any Spot) -> Drive? { known[Self.key(from, to)] }
 
-    func isImpossible(from: Stop, to: Stop) -> Bool { impossible.contains(Self.key(from, to)) }
+    func isImpossible(from: any Spot, to: any Spot) -> Bool { impossible.contains(Self.key(from, to)) }
 
     /// Looks up the drives a trip still needs. Without a signal it tries again every so often, until cancelled.
-    func fill(in stops: [Stop], retryAfter: Duration = .seconds(30)) async {
+    func fill(in stops: [any Spot], retryAfter: Duration = .seconds(30)) async {
         while true {
             let missing = zip(stops, stops.dropFirst()).filter { known[Self.key($0, $1)] == nil && !impossible.contains(Self.key($0, $1)) }
             var failed = false
@@ -93,7 +93,7 @@ final class DriveTimes {
     }
 
     /// To about ten meters, so a stop that hasn't really moved keeps its drive.
-    private static func key(_ from: Stop, _ to: Stop) -> String {
+    private static func key(_ from: any Spot, _ to: any Spot) -> String {
         String(format: "%.4f,%.4f>%.4f,%.4f", from.latitude, from.longitude, to.latitude, to.longitude)
     }
 
@@ -144,6 +144,6 @@ final class DriveTimes {
     }
 }
 
-extension Stop {
+extension Spot {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
 }

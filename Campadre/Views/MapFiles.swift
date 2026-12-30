@@ -94,8 +94,8 @@ final class MapFiles {
         func message(now: TravelData) -> String {
             let undo = "If you change your mind, choose Undo from the Edit menu before you quit Campadre. After that, only a backup can bring it back."
             return switch self {
-            case .clearMap: "This removes \(now.travelSummary). Your visit types and their order stay. \(undo)"
-            case .clearEverything: "This removes \(now.summary). You'll start over with the original four types. \(undo)"
+            case .clearMap: "This removes \(now.travelSummary). Your visit types and their order stay\(now.home == nil ? "" : ", and so does your home address"). \(undo)"
+            case .clearEverything: "This removes \(now.summary)\(now.home == nil ? "" : ", and your home address"). You'll start over with the original four types. \(undo)"
             case .restore(let backup): "The backup has \(backup.data.summary). It will replace what's on your map now: \(now.summary). \(undo)"
             case .failed(let reason): reason
             }

@@ -149,7 +149,8 @@ struct ContentView: View {
     private var tripSubtitle: String {
         guard let stops = planner.plan?.days.map(\.stop) else { return "No trips yet" }
         let count = stops.isEmpty ? "No stops yet" : "\(stops.count) stop\(stops.count == 1 ? "" : "s")"
-        let drives = zip(stops, stops.dropFirst()).map { planner.drives.drive(from: $0, to: $1) }
+        let route = planner.route
+        let drives = zip(route, route.dropFirst()).map { planner.drives.drive(from: $0, to: $1) }
         guard !drives.isEmpty, !drives.contains(nil) else { return count }
         return "\(count), \(Int(drives.compactMap { $0?.meters }.reduce(0, +) / 1609.344).formatted()) miles"
     }

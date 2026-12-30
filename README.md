@@ -27,6 +27,7 @@ It has light and dark themes, larger text sizes and a built-in guide.
 </picture>
 
 - **Start rough.** Give the trip a start date and an approximate end, then add stops by clicking the map or searching. Campadre works out each stop's dates and shows which nights are still free.
+- **Start from home.** Set your home address once in Settings, and the drive to the first stop counts too. Any trip can start from somewhere else.
 - **See the drives.** Times and routes come from Apple Maps, for a car. Drives over five hours are pointed out, with a button to look for a stop about halfway. You can change the limit in Settings.
 - **Mark what's booked.** Booked stops keep their date, confirmation number and check-in time while everything else moves around them.
 - **Change it as you go.** Drag stops into a new order, add a night, or move a stop to Maybe for later.

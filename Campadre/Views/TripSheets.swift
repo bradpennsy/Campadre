@@ -11,6 +11,7 @@ private struct TripSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: $planner.form) { TripFormView(form: $0) }
+            .sheet(isPresented: $planner.isSettingHome) { AddressSheet.home(in: planner.store) }
             .alert("Delete “\(planner.deleting?.name ?? "")”?", isPresented: Binding(get: { planner.deleting != nil }, set: { if !$0 { planner.deleting = nil } }), presenting: planner.deleting) { trip in
                 Button("Cancel", role: .cancel) {}
                 Button("Delete Trip", role: .destructive) { planner.delete(trip) }
@@ -20,17 +21,23 @@ private struct TripSheets: ViewModifier {
     }
 }
 
-/// Name and rough dates, for a new trip or one already there.
+/// Name, rough dates and starting point, for a new trip or one already there.
 private struct TripFormView: View {
     @State var form: TripPlanner.TripForm
 
     @Environment(TripPlanner.self) private var planner
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
+    @State private var finding: Finding?
+
+    private enum Finding: Identifiable {
+        case home, start
+        var id: Self { self }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(form.trip != nil ? "Name and dates" : form.pins.isEmpty ? "New trip" : "New trip from \(form.pins.count) pins").text(.title)
+            Text(form.trip != nil ? "Edit trip" : form.pins.isEmpty ? "New trip" : "New trip from \(form.pins.count) pins").text(.title)
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
                 GridRow {
                     Text("Name")
@@ -42,6 +49,10 @@ private struct TripFormView: View {
                         form.start = $0
                         if let end = form.end, let start = $0, end < start { form.end = nil }
                     }))
+                }
+                GridRow {
+                    Text("Starts from")
+                    startMenu
                 }
                 GridRow {
                     Text("Ends about")
@@ -65,5 +76,41 @@ private struct TripFormView: View {
         .text(.body)
         .padding(20)
         .frame(width: 380 + textSize.extraWidth)
+        .sheet(item: $finding) { finding in
+            switch finding {
+            case .home: AddressSheet.home(in: planner.store)
+            case .start:
+                AddressSheet(title: "Where does this trip start?", note: "Only this trip starts here. The others still start from home.", chosen: place, save: { form.origin = .place($0) })
+            }
+        }
+    }
+
+    private var place: StartPoint? { if case .place(let place) = form.origin { place } else { nil } }
+
+    private var startMenu: some View {
+        let home = planner.store.data.home
+        let chosen = form.origin == .firstStop ? "The first stop" : place?.name ?? (home == nil ? "Not set" : "Home")
+        return Menu {
+            if home != nil {
+                choice("Home", nil)
+            } else {
+                Button("Set Home Address…") {
+                    form.origin = nil
+                    finding = .home
+                }
+            }
+            if let place { choice(place.name, .place(place)) }
+            choice("The First Stop", .firstStop)
+            Divider()
+            Button("Somewhere Else…") { finding = .start }
+        } label: {
+            Text(chosen).text(.body)
+        }
+        .fixedSize(horizontal: place == nil, vertical: true)
+        .accessibilityLabel("Starts from: \(chosen)")
+    }
+
+    private func choice(_ name: String, _ origin: Trip.Origin?) -> some View {
+        Toggle(name, isOn: Binding(get: { form.origin == origin }, set: { _ in form.origin = origin }))
     }
 }

@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.longDrive) private var longDrive = PreferenceKey.usualLongDrive
     /// Its own, so the questions appear over this window.
     @State private var files: MapFiles
+    @State private var isSettingHome = false
 
     init(store: TravelStore) { _files = State(initialValue: MapFiles(store: store)) }
 
@@ -30,6 +31,16 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
 
             Section {
+                LabeledContent {
+                    Button(sized: store.data.home == nil ? "Set…" : "Change…") { isSettingHome = true }
+                        .accessibilityLabel(store.data.home == nil ? "Set home address" : "Change home address")
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Home address")
+                        Text(store.data.home?.label ?? "Your trips will start from here.").note()
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
                 Stepper(value: $longDrive, in: 1 ... 12) {
                     LabeledContent("Point out drives longer than", value: "\(longDrive) hour\(longDrive == 1 ? "" : "s")")
                 }
@@ -38,7 +49,7 @@ struct SettingsView: View {
             }
 
             Section {
-                row("Save a copy you can restore later, photos included.", "Back Up…") { files.backUp() }
+                row("Save a copy you can restore later, with your photos and home address.", "Back Up…") { files.backUp() }
                 row("Replace your map with one you backed up.", "Restore…") { files.restore() }
                 row("Save the states and places you've visited as a spreadsheet for Numbers or Excel.", "Export…") { files.export() }
                     .disabled(!files.canExport)
@@ -49,9 +60,9 @@ struct SettingsView: View {
             }
 
             Section {
-                row("Remove all states, places and trips. Your visit types stay.", "Clear Map…") { files.clearMap() }
+                row("Remove all states, places and trips. Your visit types and home address stay.", "Clear Map…") { files.clearMap() }
                     .disabled(files.isMapEmpty)
-                row("Remove everything and go back to the original visit types.", "Clear Everything…") { files.clearEverything() }
+                row("Remove everything, home address included, and go back to the original visit types.", "Clear Everything…") { files.clearEverything() }
             } header: {
                 Text("Clear data").text(.heading)
             }
@@ -61,6 +72,7 @@ struct SettingsView: View {
         .frame(width: 480 + textSize.extraWidth * 1.8)
         .fixedSize(horizontal: false, vertical: true)
         .fileWindows(for: files)
+        .sheet(isPresented: $isSettingHome) { AddressSheet.home(in: store) }
     }
 
     private func row(_ text: String, _ button: String, action: @escaping () -> Void) -> some View {

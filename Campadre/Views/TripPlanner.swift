@@ -34,6 +34,7 @@ final class TripPlanner {
     /// The new trip or changed trip details being filled in.
     var form: TripForm?
     var deleting: Trip?
+    var isSettingHome = false
     /// What to do once an unfinished new stop is out of the way.
     var afterDraft: (() -> Void)?
     /// Somewhere for the map to show, picked from search.
@@ -52,11 +53,11 @@ final class TripPlanner {
     @ObservationIgnored private var blank: Stop?
 
     struct Gap: Equatable {
-        let from: Stop
+        let from: any Spot
         let to: Stop
         let halfway: CLLocationCoordinate2D
 
-        static func == (a: Gap, b: Gap) -> Bool { a.from.id == b.from.id && a.to.id == b.to.id }
+        static func == (a: Gap, b: Gap) -> Bool { a.to.id == b.to.id && a.halfway.latitude == b.halfway.latitude && a.halfway.longitude == b.halfway.longitude }
     }
 
     struct Arrival {
@@ -78,6 +79,8 @@ final class TripPlanner {
         var name = ""
         var start: CalendarDay? = .today
         var end: CalendarDay?
+        /// Where it sets out from, or nil for home.
+        var origin: Trip.Origin?
         /// Pins to begin a new trip with.
         var pins: [Place] = []
     }
@@ -93,6 +96,12 @@ final class TripPlanner {
 
     var trip: Trip? { store.data.trip(chosen) ?? store.data.currentTrip(today) }
     var plan: Itinerary? { trip.map { store.data.itinerary(for: $0, today: today) } }
+
+    /// Where the trip's first drive begins, if that isn't at its first stop.
+    var start: StartPoint? { trip.flatMap(store.data.startPoint) }
+
+    /// Everywhere the trip goes, in order, start included.
+    var route: [any Spot] { (start.map { [$0] } ?? []) + (plan?.days.map(\.stop) ?? []) }
 
     /// The stop whose details are showing, wherever in the trip it is.
     var selected: Stop? {
@@ -116,7 +125,7 @@ final class TripPlanner {
 
     func editTrip() {
         guard let trip else { return }
-        form = TripForm(trip: trip.id, name: trip.name, start: trip.start, end: trip.end)
+        form = TripForm(trip: trip.id, name: trip.name, start: trip.start, end: trip.end, origin: trip.origin)
     }
 
     func save(_ form: TripForm) {
@@ -124,9 +133,9 @@ final class TripPlanner {
         let typed = form.name.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = typed.isEmpty ? "\(start.date.formatted(.dateTime.month(.wide))) trip" : typed
         if let id = form.trip {
-            store.update("Edit Trip") { $0.change(id) { ($0.name, $0.start, $0.end) = (name, start, form.end) } }
+            store.update("Edit Trip") { $0.change(id) { ($0.name, $0.start, $0.end, $0.origin) = (name, start, form.end, form.origin) } }
         } else {
-            let trip = Trip(name: name, start: start, end: form.end, stops: form.pins.map { Stop($0) })
+            let trip = Trip(name: name, start: start, end: form.end, origin: form.origin, stops: form.pins.map { Stop($0) })
             store.update("New Trip") { $0.trips.append(trip) }
             show(trip.id)
         }
@@ -191,12 +200,12 @@ final class TripPlanner {
 
     func saveDraft(asMaybe: Bool = false) {
         guard var stop = draft, let trip else { return }
-        let spot = between?.from.id
+        let next = between?.to.id
         if asMaybe {
             stop.booked = nil
             store.update("Add to Maybe") { $0.change(trip.id) { $0.maybe.append(stop) } }
         } else {
-            store.update("Add Stop") { $0.add(stop, to: trip.id, after: spot) }
+            store.update("Add Stop") { $0.add(stop, to: trip.id, before: next) }
         }
         dropDraft()
         selection = nil
@@ -230,7 +239,7 @@ final class TripPlanner {
         guard var draft, let trip else { return nil }
         draft.booked = nil
         var data = store.data
-        data.add(draft, to: trip.id, after: between?.from.id)
+        data.add(draft, to: trip.id, before: between?.to.id)
         return data.trip(trip.id).flatMap { data.itinerary(for: $0, today: today).days.first { $0.id == draft.id }?.arrival }
     }
 
@@ -304,6 +313,14 @@ final class TripPlanner {
 
     func title(of stop: Stop) -> String {
         stop.name.isEmpty ? StateAtlas.shared[stop.stateCode].map { "Stop in \($0.name)" } ?? "Stop" : stop.name
+    }
+
+    func title(of spot: any Spot) -> String {
+        switch spot {
+        case let stop as Stop: title(of: stop)
+        case let start as StartPoint: start == store.data.home ? "Home" : start.name
+        default: ""
+        }
     }
 
     private func say(_ text: String) { notice = Notice(text: text, undoes: store.history.undos.last?.id) }

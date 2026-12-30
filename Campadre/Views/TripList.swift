@@ -9,14 +9,17 @@ struct TripList: View {
 
     /// One line of the list. Only stops can be picked and dragged.
     private enum Line: Identifiable {
+        /// Nil when home isn't set yet.
+        case start(StartPoint?)
         case stop(Itinerary.Day)
         case missed(Int, before: UUID)
         case free(Int, before: UUID?)
         case over(Int, before: UUID?)
-        case drive(from: Itinerary.Day, to: Itinerary.Day)
+        case drive(from: any Spot, to: Itinerary.Day)
 
         var id: String {
             switch self {
+            case .start: "start"
             case .stop(let day): "\(day.id)"
             case .missed(_, let stop): "missed \(stop)"
             case .free(_, let stop): "free \(stop?.uuidString ?? "end")"
@@ -76,7 +79,7 @@ struct TripList: View {
     // MARK: A trip
 
     private func list(_ trip: Trip, _ plan: Itinerary) -> some View {
-        let lines = lines(plan)
+        let lines = lines(trip, plan)
         return VStack(spacing: 0) {
             List {
                 Group {
@@ -106,13 +109,14 @@ struct TripList: View {
 
     private func canDrag(_ line: Line) -> Bool { if case .stop(let day) = line { !day.stop.isMade } else { false } }
 
-    private func lines(_ plan: Itinerary) -> [Line] {
-        var lines: [Line] = []
+    private func lines(_ trip: Trip, _ plan: Itinerary) -> [Line] {
+        let start = planner.start
+        var lines: [Line] = start != nil || (store.data.home == nil && trip.origin == nil) ? [.start(start)] : []
         for (i, day) in plan.days.enumerated() {
             if day.missed > 0 { lines.append(.missed(day.missed, before: day.id)) }
             if day.free > 0 { lines.append(.free(day.free, before: day.id)) }
             if day.over > 0 { lines.append(.over(day.over, before: day.id)) }
-            if i > 0 { lines.append(.drive(from: plan.days[i - 1], to: day)) }
+            if let from: any Spot = i > 0 ? plan.days[i - 1].stop : start { lines.append(.drive(from: from, to: day)) }
             lines.append(.stop(day))
         }
         if let free = plan.freeAtEnd, free > 0, !plan.days.isEmpty { lines.append(.free(free, before: nil)) }
@@ -132,7 +136,7 @@ struct TripList: View {
                     Button("New Trip from \(store.data.looseRun.count) Pins…", systemImage: "mappin.and.ellipse") { planner.newTrip(from: store.data.looseRun) }
                 }
                 Divider()
-                Button("Edit Name and Dates…", systemImage: "pencil") { planner.editTrip() }
+                Button("Edit Trip…", systemImage: "pencil") { planner.editTrip() }
                 Button("Delete Trip…", systemImage: "trash", role: .destructive) { planner.deleting = trip }
             } label: {
                 HStack(spacing: 5) {
@@ -167,6 +171,27 @@ struct TripList: View {
 
     @ViewBuilder private func row(_ line: Line) -> some View {
         switch line {
+        case .start(let start?):
+            TripLine {
+                Image(systemName: start.icon(home: store.data.home)).font(.system(size: 14 * textSize.scale)).foregroundStyle(Color.note)
+            } content: {
+                Text(planner.title(of: start)).text(.body).lineLimit(2)
+                Spacer(minLength: 8)
+                Button(sized: "Change…") { planner.editTrip() }
+                    .controlSize(.small)
+                    .help("Start this trip from somewhere else")
+                    .accessibilityLabel("Change where this trip starts")
+            }
+            .padding(.vertical, 3)
+        case .start(nil):
+            TripLine {
+                Image(systemName: "house").font(.system(size: 14 * textSize.scale)).foregroundStyle(Color.note)
+            } content: {
+                Button(sized: "Set Home Address…") { planner.isSettingHome = true }
+                    .controlSize(.small)
+                    .help("Then the drive to your first stop counts too")
+            }
+            .padding(.vertical, 3)
         case .stop(let day): StopRow(day: day)
         case .missed(let nights, _): TripLine { hole } content: { Text("\(Itinerary.Day.nights(nights)) with no stop").note() }
         case .free(let nights, _): TripLine { hole } content: { Text("\(Itinerary.Day.nights(nights)) free").note() }
@@ -186,19 +211,19 @@ struct TripList: View {
         Circle().stroke(Color.note, style: StrokeStyle(lineWidth: 1.2, dash: [2, 2.5])).frame(width: 12, height: 12)
     }
 
-    private func drive(_ from: Itinerary.Day, _ to: Itinerary.Day) -> some View {
-        let drive = planner.drives.drive(from: from.stop, to: to.stop)
+    private func drive(_ from: any Spot, _ to: Itinerary.Day) -> some View {
+        let drive = planner.drives.drive(from: from, to: to.stop)
         let isLong = !to.stop.isMade && drive.map { $0.hours > Double(longDrive) } ?? false
         return TripLine {
             Rectangle().fill(.tertiary).frame(width: 2, height: 24 * textSize.scale)
         } content: {
             if isLong { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).padding(.trailing, 6).accessibilityLabel("Long drive") }
-            Text(drive?.text ?? (planner.drives.isImpossible(from: from.stop, to: to.stop) ? "No road between these"
+            Text(drive?.text ?? (planner.drives.isImpossible(from: from, to: to.stop) ? "No road between these"
                 : planner.drives.isOffline ? "Drive time needs internet" : "Finding the drive…"))
                 .note()
             if isLong, let drive, let halfway = drive.halfway {
                 Spacer(minLength: 8)
-                Button(sized: "Add a Stop") { planner.place(between: .init(from: from.stop, to: to.stop, halfway: halfway)) }
+                Button(sized: "Add a Stop") { planner.place(between: .init(from: from, to: to.stop, halfway: halfway)) }
                     .controlSize(.small)
                     .help("Find somewhere to stay along the way")
             }

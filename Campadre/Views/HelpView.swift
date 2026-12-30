@@ -36,6 +36,7 @@ struct HelpView: View {
         ]),
         Topic(icon: "calendar", title: "Plan a trip", steps: [
             "Click Trips at the top left, then New Trip. Give it a start date and a rough end date.",
+            "Set your home address in Settings, and trips start from there. To start one somewhere else, click Change beside Home at the top of its list.",
             "Click Add a Stop, then click the map or search for a place. Choose how many nights you want there.",
             "Campadre works out the dates and the drives, and shows how many nights are still free.",
             "Click a stop to change it. Drag it up or down to change the order.",

@@ -39,9 +39,10 @@ struct TripView: View {
             withAnimation { camera = .region(look) }
             planner.look = nil
         }
+        .onChange(of: planner.start) { showTrip() }
         .onChange(of: planner.selection) { showSelection() }
         .onChange(of: planner.draft?.id) { if let draft = planner.draft { reveal(draft.coordinate) } }
-        .task(id: spots) { await planner.drives.fill(in: planner.plan?.days.map(\.stop) ?? []) }
+        .task(id: spots) { await planner.drives.fill(in: planner.route) }
         .alert("Add this new stop to your trip?", isPresented: Binding(get: { planner.afterDraft != nil }, set: { if !$0 { planner.afterDraft = nil } }), presenting: planner.afterDraft) { next in
             Button("Add Stop") {
                 planner.saveDraft()
@@ -57,8 +58,8 @@ struct TripView: View {
         }
     }
 
-    /// Where the stops are, in order. New drives are looked up when this changes.
-    private var spots: [[Double]] { planner.plan?.days.map { [$0.stop.latitude, $0.stop.longitude] } ?? [] }
+    /// Where the trip goes, in order. New drives are looked up when this changes.
+    private var spots: [[Double]] { planner.route.map { [$0.latitude, $0.longitude] } }
 
     // MARK: Map
 
@@ -66,7 +67,17 @@ struct TripView: View {
         MapReader { proxy in
             Map(position: $camera) {
                 let days = planner.plan?.days ?? []
-                ForEach(Array(zip(days, days.dropFirst())), id: \.1.id) { from, to in route(from, to) }
+                if let start = planner.start {
+                    if let first = days.first { route(start, first) }
+                    Annotation(planner.title(of: start), coordinate: start.coordinate) {
+                        Button { planner.editTrip() } label: {
+                            Image(systemName: start.icon(home: store.data.home)).font(.system(size: 12)).foregroundStyle(Color.note).frame(width: 22, height: 22).modifier(Disc(isPicked: false))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(planner.title(of: start)), where this trip starts")
+                    }
+                }
+                ForEach(Array(zip(days, days.dropFirst())), id: \.1.id) { from, to in route(from.stop, to) }
                 ForEach(planner.trip?.maybe ?? []) { stop in
                     Annotation(planner.title(of: stop), coordinate: stop.coordinate) {
                         pin(stop) { Image(systemName: "star.fill").font(.system(size: 11)).foregroundStyle(Color.note).frame(width: 20, height: 20) }
@@ -97,12 +108,12 @@ struct TripView: View {
     }
 
     /// Solid once driven, dotted while still ahead. A thin straight line stands in until the road is known.
-    @MapContentBuilder private func route(_ from: Itinerary.Day, _ to: Itinerary.Day) -> some MapContent {
-        if let drive = planner.drives.drive(from: from.stop, to: to.stop), drive.line.count > 1 {
+    @MapContentBuilder private func route(_ from: any Spot, _ to: Itinerary.Day) -> some MapContent {
+        if let drive = planner.drives.drive(from: from, to: to.stop), drive.line.count > 1 {
             MapPolyline(coordinates: drive.coordinates)
                 .stroke(.blue, style: StrokeStyle(lineWidth: to.stop.isMade ? 4.5 : 4, lineCap: .round, lineJoin: .round, dash: to.stop.isMade ? [] : [0.5, 8]))
         } else {
-            MapPolyline(coordinates: [from.stop.coordinate, to.stop.coordinate])
+            MapPolyline(coordinates: [from.coordinate, to.stop.coordinate])
                 .stroke(.gray, style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
         }
     }
@@ -166,7 +177,7 @@ struct TripView: View {
     }
 
     private func showTrip(animated: Bool = true) {
-        let region = Self.region(around: (planner.plan?.days.map(\.stop.coordinate) ?? []) + (planner.trip?.maybe.map(\.coordinate) ?? []))
+        let region = Self.region(around: planner.route.map(\.coordinate) + (planner.trip?.maybe.map(\.coordinate) ?? []))
         withAnimation(animated ? .default : nil) { camera = .region(region) }
     }
 
@@ -210,6 +221,10 @@ private struct Disc: ViewModifier {
             .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
             .contentShape(.circle)
     }
+}
+
+extension StartPoint {
+    func icon(home: StartPoint?) -> String { self == home ? "house.fill" : "flag.fill" }
 }
 
 extension StateMapStyle {

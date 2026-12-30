@@ -69,7 +69,7 @@ struct TripTests {
     }
 
     @Test mutating func aStopToSeeTakesNoNights() {
-        data.add(stop("Cadillac Ranch", 0), to: id, after: named("Oklahoma City"))
+        data.add(stop("Cadillac Ranch", 0), to: id, before: named("Palo Duro"))
         #expect(arrivals() == [day(4, 3), day(4, 7), day(4, 8), day(4, 9), day(4, 12)])
         data.setNights(-2, of: named("Cadillac Ranch"), in: id)
         #expect(trip.stops[2].nights == 0)
@@ -78,11 +78,16 @@ struct TripTests {
     // MARK: Changing the order
 
     @Test mutating func addsStopsInBetween() {
-        data.add(stop("Amarillo", 1), to: id, after: named("Oklahoma City"))
+        data.add(stop("Amarillo", 1), to: id, before: named("Palo Duro"))
         #expect(trip.stops.map(\.name) == ["Hot Springs", "Oklahoma City", "Amarillo", "Palo Duro", "Santa Fe"])
         #expect(plan().days[3].free == 0)
         data.add(stop("Zion", 2), to: id)
         #expect(trip.stops.last?.name == "Zion")
+        data.add(stop("Dallas", 1), to: id, before: named("Hot Springs"))
+        #expect(trip.stops.first?.name == "Dallas" && arrivals()[1] == day(4, 4))
+        data.arrive(at: named("Dallas"), in: id, as: data.types[1].id)
+        data.add(stop("Too late", 1), to: id, before: named("Dallas"))
+        #expect(trip.stops.prefix(2).map(\.name) == ["Dallas", "Too late"])
     }
 
     @Test mutating func reordersOnlyStopsAhead() {
