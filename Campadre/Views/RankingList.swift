@@ -6,7 +6,6 @@ struct RankingList: View {
     @State private var deleting: StayType?
     @FocusState private var focused: UUID?
     @State private var clicks = OutsideClicks()
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         List {
@@ -37,21 +36,11 @@ struct RankingList: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom, alignment: .leading) {
-            HStack {
-                Button("Add Visit Type", systemImage: "plus") {
-                    var id: UUID?
-                    store.update("Add Visit Type") { id = $0.addType() }
-                    focused = id
-                }
-                Spacer()
-                Button("Help", systemImage: "questionmark.circle") { openWindow(id: HelpView.window) }
-                    .labelStyle(.iconOnly)
-                    .help("How to use Campadre")
-                SettingsLink { Label("Settings", systemImage: "gearshape").labelStyle(.iconOnly) }
-                    .help("Settings")
+            SidebarFooter(title: "Add Visit Type") {
+                var id: UUID?
+                store.update("Add Visit Type") { id = $0.addType() }
+                focused = id
             }
-            .buttonStyle(.borderless)
-            .padding(16)
         }
         .sheet(item: $deleting) { DeleteTypeSheet(type: $0) }
         // Clicking the map doesn't end typing by itself, which left a new name showing but not saved.

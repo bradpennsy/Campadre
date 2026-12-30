@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage(PreferenceKey.theme) private var theme = AppTheme.auto
     @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
     @AppStorage(PreferenceKey.mapStyle) private var mapStyle = StateMapStyle.standard
+    @AppStorage(PreferenceKey.longDrive) private var longDrive = PreferenceKey.usualLongDrive
     /// Its own, so the questions appear over this window.
     @State private var files: MapFiles
 
@@ -20,7 +21,7 @@ struct SettingsView: View {
                 Picker("Text size", selection: $textSize) {
                     ForEach(TextSize.allCases) { Text($0.name) }
                 }
-                Picker("State map", selection: $mapStyle) {
+                Picker("Maps", selection: $mapStyle) {
                     ForEach(StateMapStyle.allCases) { Text($0.name) }
                 }
             } header: {
@@ -29,10 +30,18 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
 
             Section {
+                Stepper(value: $longDrive, in: 1 ... 12) {
+                    LabeledContent("Point out drives longer than", value: "\(longDrive) hour\(longDrive == 1 ? "" : "s")")
+                }
+            } header: {
+                Text("Trips").text(.heading)
+            }
+
+            Section {
                 row("Save a copy you can restore later, photos included.", "Back Up…") { files.backUp() }
                 row("Replace your map with one you backed up.", "Restore…") { files.restore() }
-                row("Save your states and places as a spreadsheet for Numbers or Excel.", "Export…") { files.export() }
-                    .disabled(files.isMapEmpty)
+                row("Save the states and places you've visited as a spreadsheet for Numbers or Excel.", "Export…") { files.export() }
+                    .disabled(!files.canExport)
             } header: {
                 Text("Your data").text(.heading)
             } footer: {
@@ -40,7 +49,7 @@ struct SettingsView: View {
             }
 
             Section {
-                row("Remove all states and places. Your visit types stay.", "Clear Map…") { files.clearMap() }
+                row("Remove all states, places and trips. Your visit types stay.", "Clear Map…") { files.clearMap() }
                     .disabled(files.isMapEmpty)
                 row("Remove everything and go back to the original visit types.", "Clear Everything…") { files.clearEverything() }
             } header: {

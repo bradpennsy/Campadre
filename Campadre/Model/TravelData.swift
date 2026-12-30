@@ -65,6 +65,7 @@ struct TravelData: Codable, Equatable, Sendable {
     /// Types checked by hand for a whole state, keyed by state code. Marks that come from pins are not stored here.
     var manualMarks: [String: Set<UUID>] = [:]
     var places: [Place] = []
+    var trips: [Trip] = []
 
     /// The first four stay distinct for color-blind readers on both light and dark backgrounds.
     static let palette = ["C2410C", "0F9D8A", "2F66C8", "C58F1C", "7C3AED", "BE185D", "4D7C0F", "92603A", "64748B", "0E7490"]
@@ -115,6 +116,7 @@ struct TravelData: Codable, Equatable, Sendable {
     private var travels: [String] {
         [Self.count(markedStates.count, "state"), Self.count(places.count, "place")]
             + (photoNames.isEmpty ? [] : [Self.count(photoNames.count, "photo")])
+            + (trips.isEmpty ? [] : [Self.count(trips.count, "trip")])
     }
 
     private static func list(_ items: [String]) -> String {
@@ -125,10 +127,11 @@ struct TravelData: Codable, Equatable, Sendable {
 
     // MARK: Changing
 
-    /// Forgets every state and place. The visit types and their ranking stay.
+    /// Forgets every state, place and trip. The visit types and their ranking stay.
     mutating func clearTravels() {
         manualMarks = [:]
         places = []
+        trips = []
     }
 
     mutating func setMark(_ type: UUID, in state: String, to on: Bool) {
@@ -179,7 +182,22 @@ struct TravelData: Codable, Equatable, Sendable {
                 manualMarks[state] = marks.subtracting([type]).union([target])
             }
         }
+        // Stops still ahead can go without one until they're reached.
+        for i in trips.indices {
+            for j in trips[i].stops.indices where trips[i].stops[j].typeID == type { trips[i].stops[j].typeID = target }
+            for j in trips[i].maybe.indices where trips[i].maybe[j].typeID == type { trips[i].maybe[j].typeID = target }
+        }
         types.removeAll { $0.id == type }
         return true
+    }
+}
+
+extension TravelData {
+    /// Maps saved before there were trips have none to read.
+    init(from decoder: Decoder) throws {
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(types: saved.decode([StayType].self, forKey: .types), manualMarks: saved.decode([String: Set<UUID>].self, forKey: .manualMarks),
+                      places: saved.decode([Place].self, forKey: .places), trips: saved.decodeIfPresent([Trip].self, forKey: .trips) ?? [])
+        dropLostStops()
     }
 }

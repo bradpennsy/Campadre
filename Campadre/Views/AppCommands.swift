@@ -10,6 +10,8 @@ final class MainWindow {
     var isShowingState = false
     var backRequests = 0
     var findRequests = 0
+    /// The side of the app picked from the menu, until the window gets to it.
+    var wanted: AppMode?
 }
 
 /// The app's own menu bar commands.
@@ -27,7 +29,7 @@ struct AppCommands: Commands {
             Button("Restore from Backup…", systemImage: "clock.arrow.circlepath") { files.restore() }
             Divider()
             Button("Export Spreadsheet…", systemImage: "square.and.arrow.up") { files.export() }
-                .disabled(files.isMapEmpty)
+                .disabled(!files.canExport)
         }
         CommandGroup(replacing: .undoRedo) {
             let editing = Editing(history: store.history)
@@ -48,6 +50,11 @@ struct AppCommands: Commands {
         }
         SidebarCommands()
         CommandGroup(before: .toolbar) {
+            Button("Visited", systemImage: "map") { show(.visited) }
+                .keyboardShortcut("1")
+            Button("Trips", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { show(.trips) }
+                .keyboardShortcut("2")
+            Divider()
             Button("Back to US Map", systemImage: "chevron.backward") { window.backRequests += 1 }
                 .keyboardShortcut("[")
                 .disabled(!window.isShowingState)
@@ -64,6 +71,11 @@ struct AppCommands: Commands {
             Button("Campadre Help", systemImage: "questionmark.circle") { openWindow(id: HelpView.window) }
                 .keyboardShortcut("?")
         }
+    }
+
+    private func show(_ mode: AppMode) {
+        openWindow(id: MainWindow.id)
+        window.wanted = mode
     }
 }
 
@@ -106,7 +118,7 @@ final class Typing {
         for name in [NSText.didChangeNotification, NSText.didEndEditingNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 // Delivered on the main thread, as asked for above.
-                nonisolated(unsafe) let view = note.object as? NSTextView
+                let view = note.object as? NSTextView
                 let ended = note.name == NSText.didEndEditingNotification
                 MainActor.assumeIsolated {
                     if !ended {

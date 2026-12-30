@@ -6,6 +6,7 @@ struct CampadreApp: App {
     @State private var store: TravelStore
     @State private var pin: PinDraft
     @State private var files: MapFiles
+    @State private var planner: TripPlanner
     @State private var window = MainWindow()
     @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
 
@@ -14,6 +15,7 @@ struct CampadreApp: App {
         _store = State(initialValue: store)
         _pin = State(initialValue: PinDraft(store: store))
         _files = State(initialValue: MapFiles(store: store))
+        _planner = State(initialValue: TripPlanner(store: store, drives: DriveTimes(folder: TravelStore.defaultFolder)))
     }
 
     var body: some Scene {
@@ -21,6 +23,7 @@ struct CampadreApp: App {
             ContentView()
                 .environment(store)
                 .environment(pin)
+                .environment(planner)
                 .environment(window)
                 .frame(minWidth: 960 + textSize.extraWidth * 2, minHeight: 600)
                 .fileWindows(for: files)

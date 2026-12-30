@@ -5,4 +5,5 @@ DerivedData/
 
 # Never commit anyone's own map or backups
 travel*.json
+drives.json
 *.campadre

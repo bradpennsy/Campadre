@@ -34,6 +34,21 @@ struct HelpView: View {
             "Drag a line up or down to change the order. Click its icon to pick another icon or color.",
             "Point at any state to see everything you've done there.",
         ]),
+        Topic(icon: "calendar", title: "Plan a trip", steps: [
+            "Click Trips at the top left, then New Trip. Give it a start date and a rough end date.",
+            "Click Add a Stop, then click the map or search for a place. Choose how many nights you want there.",
+            "Campadre works out the dates and the drives, and shows how many nights are still free.",
+            "Click a stop to change it. Drag it up or down to change the order.",
+            "If a stay is booked, check “It's booked”. Its date then stays put when the rest of the trip changes.",
+            "A long drive has an Add a Stop button, to find somewhere to stay along the way.",
+        ]),
+        Topic(icon: "car.fill", title: "On the road", steps: [
+            "When a stop's day comes, Campadre asks if you made it. Choose Yes and it goes on your map as visited.",
+            "Staying longer? Click the stop and use the plus button. The stops after it move, except booked ones.",
+            "Arrived early? Click the stop, then I'm Here Now.",
+            "Stops you skip go to Maybe, so you can add them again later.",
+            "You can change your plan without internet. New drive times fill in once you're back online.",
+        ]),
         Topic(icon: "arrow.uturn.backward.circle.fill", title: "Fix a mistake", steps: [
             "Choose Undo from the Edit menu, or press Command-Z. You can do it more than once.",
             "Undo works until you quit the app.",
@@ -44,7 +59,7 @@ struct HelpView: View {
         ]),
         Topic(icon: "textformat.size", title: "Make it easier to read", steps: [
             "Choose Bigger Text from the View menu, or press Command and the plus key.",
-            "Settings has light and dark colors, and a satellite view for the state maps.",
+            "Settings has light and dark colors, and a satellite view for the maps.",
         ]),
     ]
 

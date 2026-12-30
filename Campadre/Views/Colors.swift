@@ -16,7 +16,18 @@ extension Color {
     }
 
     /// Black or white, whichever reads better on a `hex` background.
-    static func ink(on hex: String) -> Color {
+    static func ink(on hex: String) -> Color { isLight(hex) ? .black.opacity(0.85) : .white }
+
+    /// For thin lines, which need more contrast than a filled shape: a little lighter or darker where the color would fade into the window.
+    static func line(_ hex: String) -> Color {
+        let color = NSColor(Color(hex: hex)), isLight = isLight(hex)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            let isDarkMode = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return isLight == isDarkMode ? color : color.blended(withFraction: 0.35, of: isDarkMode ? .white : .black) ?? color
+        })
+    }
+
+    private static func isLight(_ hex: String) -> Bool {
         let value = UInt32(hex, radix: 16) ?? 0x808080
         func linear(_ shift: UInt32) -> Double {
             let v = Double(value >> shift & 0xFF) / 255
@@ -24,7 +35,7 @@ extension Color {
         }
         let luminance = 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
         // 0.18 is where black and white have equal contrast.
-        return luminance > 0.18 ? .black.opacity(0.85) : .white
+        return luminance > 0.18
     }
 
     /// For explanations. The system's own secondary gray is too faint for text this small.

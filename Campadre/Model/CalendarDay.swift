@@ -23,6 +23,16 @@ struct CalendarDay: Hashable, Comparable, Sendable {
         Self.calendar(.current).date(from: DateComponents(year: year, month: month, day: day, hour: 12)) ?? .now
     }
 
+    func adding(_ days: Int) -> CalendarDay {
+        // Counted in UTC, where every day has 24 hours.
+        CalendarDay(noon.addingTimeInterval(Double(days) * 86_400), in: .gmt)
+    }
+
+    /// Negative when the other day is earlier.
+    func days(until other: CalendarDay) -> Int { Int((other.noon.timeIntervalSince(noon) / 86_400).rounded()) }
+
+    private var noon: Date { Self.calendar(.gmt).date(from: DateComponents(year: year, month: month, day: day, hour: 12)) ?? .distantPast }
+
     /// 2026-07-04
     var text: String { String(format: "%04d-%02d-%02d", year, month, day) }
 

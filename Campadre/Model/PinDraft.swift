@@ -155,7 +155,7 @@ final class PinDraft {
 
     func delete() {
         guard let place else { return }
-        store.update("Delete Place") { $0.places.removeAll { $0.id == place.id } }
+        store.update("Delete Place") { $0.removePlace(place.id) }
         discard()
     }
 

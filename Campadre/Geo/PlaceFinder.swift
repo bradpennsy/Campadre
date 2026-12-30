@@ -30,6 +30,11 @@ enum PlaceFinder {
         return withoutRepeats(items.joined().compactMap { found($0, named: text) }.filter { state == nil || $0.state.code == state?.code })
     }
 
+    /// Places in one area, whichever states it covers.
+    static func places(matching text: String, near area: MKCoordinateRegion) async throws -> [FoundPlace] {
+        withoutRepeats(try await attempt(text, region: area, required: true).get().compactMap { found($0, named: text) })
+    }
+
     /// Nil when the item is outside the US, or is a state itself, which is not somewhere to put a pin.
     static func found(_ item: MKMapItem, named name: String) -> FoundPlace? {
         let mark = item.placemark

@@ -6,6 +6,8 @@ struct StateView: View {
     let state: USState
     /// A place picked from search, ready to add.
     let found: FoundPlace?
+    /// A pin to open right away.
+    let opening: Place?
     /// While something is typed in the search box, Escape clears it instead of leaving.
     let isSearching: Bool
     let close: () -> Void
@@ -47,9 +49,10 @@ struct StateView: View {
         var undoes: UndoHistory.Step.ID?
     }
 
-    init(state: USState, found: FoundPlace? = nil, isSearching: Bool = false, close: @escaping () -> Void) {
+    init(state: USState, found: FoundPlace? = nil, opening: Place? = nil, isSearching: Bool = false, close: @escaping () -> Void) {
         self.state = state
         self.found = found
+        self.opening = opening
         self.isSearching = isSearching
         self.close = close
         _camera = State(initialValue: .region(state.region))
@@ -78,7 +81,10 @@ struct StateView: View {
             }
         }
         .onChange(of: window.backRequests) { leave(for: .close) }
-        .onAppear { if let found { chooseResult(found) } }
+        .onAppear {
+            if let found { chooseResult(found) }
+            if let opening { edit(opening, recenter: true) }
+        }
         .onChange(of: found?.id) { if let found { chooseResult(found) } }
         .onChange(of: store.data) { pin.mapChanged() }
         .onChange(of: pin.place?.id) { (isMoving, isOverPin, drag) = (false, false, .zero) }
@@ -155,12 +161,12 @@ struct StateView: View {
 
     @ViewBuilder private var banner: some View {
         if isMoving {
-            bannerBox {
+            MapBanner {
                 Text("Click where the pin should go.")
                 Button(sized: "Cancel") { isMoving = false }.keyboardShortcut(.cancelAction)
             }
         } else if let notice, notice.undoes == nil || notice.undoes == store.history.undos.last?.id {
-            bannerBox {
+            MapBanner {
                 Text(notice.text).fixedSize(horizontal: false, vertical: true)
                 if notice.undoes != nil { Button(sized: "Undo") { store.history.undo() } }
                 Button("Close", systemImage: "xmark") { self.notice = nil }
@@ -168,16 +174,6 @@ struct StateView: View {
                     .buttonStyle(.borderless)
             }
         }
-    }
-
-    private func bannerBox(@ViewBuilder _ content: () -> some View) -> some View {
-        HStack(spacing: 12, content: content)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .background(.regularMaterial, in: .rect(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).stroke(.separator) }
-            .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
-            .padding(12)
     }
 
     // MARK: Panel

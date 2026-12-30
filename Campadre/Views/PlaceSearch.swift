@@ -1,3 +1,4 @@
+import MapKit
 import SwiftUI
 
 /// What's typed in the toolbar's search box, and what it turned up.
@@ -29,7 +30,7 @@ final class PlaceSearch {
     }
 
     /// Searches one state or, with no state, the whole country. Meant to be cancelled when the typing changes.
-    func run(in state: USState?) async {
+    func run(in state: USState?, near area: MKCoordinateRegion? = nil) async {
         let text = query.trimmingCharacters(in: .whitespaces)
         states = state == nil ? PlaceFinder.states(matching: text) : []
         // Old results go right away, so Return can't pick one that doesn't match what's typed.
@@ -43,7 +44,7 @@ final class PlaceSearch {
         try? await Task.sleep(for: .milliseconds(350))
         guard !Task.isCancelled else { return }
         do {
-            let found = try await PlaceFinder.suggestions(matching: text, in: state)
+            let found = try await PlaceFinder.suggestions(matching: text, in: state, near: area)
             guard !Task.isCancelled else { return }
             results = Array(found.prefix(7 - min(states.count, 6)))
             message = !results.isEmpty || !states.isEmpty ? nil
@@ -88,6 +89,7 @@ final class PlaceSearch {
 struct SearchField: View {
     @Bindable var search: PlaceSearch
     let state: USState?
+    var prompt = "Search the US"
     let picked: (PlaceSearch.Pick) -> Void
 
     @FocusState private var focused: Bool
@@ -95,7 +97,7 @@ struct SearchField: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Search", text: $search.query, prompt: Text(state.map { "Search \($0.name)" } ?? "Search the US"))
+            TextField("Search", text: $search.query, prompt: Text(state.map { "Search \($0.name)" } ?? prompt))
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .focused($focused)
@@ -123,12 +125,13 @@ struct SearchField: View {
 struct SearchResults: View {
     let search: PlaceSearch
     let state: USState?
+    var stateDetail = "Open this state"
     let picked: (PlaceSearch.Pick) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(search.states) { found in
-                row(found.name, "Open this state") {
+                row(found.name, stateDetail) {
                     search.clear()
                     picked(.state(found))
                 }

@@ -17,7 +17,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
     }
 }
 
-/// How the zoomed-in state map is drawn.
+/// How the state maps and trip maps are drawn.
 enum StateMapStyle: String, CaseIterable, Identifiable {
     case standard, satellite
 
@@ -37,6 +37,10 @@ enum PreferenceKey {
     static let theme = "theme"
     static let mapStyle = "stateMapStyle"
     static let textSize = "textSize"
+    static let mode = "mode"
+    static let longDrive = "longDrive"
+    /// Hours. Drives longer than this are pointed out.
+    static let usualLongDrive = 5
 }
 
 extension View {

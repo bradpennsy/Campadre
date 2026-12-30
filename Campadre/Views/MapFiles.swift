@@ -14,7 +14,10 @@ final class MapFiles {
 
     init(store: TravelStore) { self.store = store }
 
-    var isMapEmpty: Bool { store.data.markedStates.isEmpty }
+    var isMapEmpty: Bool { store.data.markedStates.isEmpty && store.data.trips.isEmpty }
+
+    /// Spreadsheets only have places visited.
+    var canExport: Bool { !store.data.markedStates.isEmpty }
 
     /// Today here, not in UTC, which is already tomorrow by evening.
     private static var today: String { Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()) }

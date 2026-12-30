@@ -1,6 +1,6 @@
 # Campadre
 
-A Mac app for keeping track of the US states you've been to, and what you did there: drove through, camped, stayed in a hotel, boondocked, or anything else you add.
+A Mac app for keeping track of the US states you've been to, and what you did there: drove through, camped, stayed in a hotel, boondocked, or anything else you add. It also plans the next trip.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.png">
@@ -13,10 +13,26 @@ A Mac app for keeping track of the US states you've been to, and what you did th
 - **Lets you make the list your own.** Add, rename and reorder visit types, and choose a color and icon for each.
 - **Zooms into a state.** Click one to open a detailed map, then click a spot or search to pin where you stayed, with dates, notes and photos.
 - **Shows Street View.** Open Google Street View for a pin in your web browser.
+- **Plans trips.** See the next section.
 - **Undoes mistakes.** Command-Z works for everything, including deleted places, until you quit.
 - **Backs up and exports.** Save a backup file, restore from one, or export a spreadsheet.
 
 It has light and dark themes, larger text sizes and a built-in guide.
+
+## Planning a trip
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/trip-dark.png">
+  <img src="docs/trip-light.png" alt="A trip through Colorado, Utah and Nevada: stops with dates, nights and drive times in a list, beside a map of the route">
+</picture>
+
+- **Start rough.** Give the trip a start date and an approximate end, then add stops by clicking the map or searching. Campadre works out each stop's dates and shows which nights are still free.
+- **See the drives.** Times and routes come from Apple Maps, for a car. Drives over five hours are pointed out, with a button to look for a stop about halfway. You can change the limit in Settings.
+- **Mark what's booked.** Booked stops keep their date, confirmation number and check-in time while everything else moves around them.
+- **Change it as you go.** Drag stops into a new order, add a night, or move a stop to Maybe for later.
+- **Turn plans into visits.** When a stop's day comes, Campadre asks if you made it. If you did, it goes on your map.
+
+Planning works without internet. New drive times fill in once you're back online.
 
 ## Build it
 
@@ -29,11 +45,11 @@ You don't need a paid Apple developer account.
 
 ## Your data
 
-Your map stays on your Mac, in `~/Library/Application Support/Campadre`. There's no account and no tracking. The app goes online for Apple's maps and place search, and Street View opens Google's website.
+Your map stays on your Mac, in `~/Library/Application Support/Campadre`. There's no account and no tracking. The app goes online for Apple's maps, place search and drive times, and Street View opens Google's website.
 
 ## For developers
 
-- `Campadre/Model` holds the data, saving and undo. `Campadre/Geo` holds the map shapes and place search. `Campadre/Views` is the interface, in SwiftUI.
+- `Campadre/Model` holds the data, saving and undo. `Campadre/Geo` holds the map shapes, place search and drive times. `Campadre/Views` is the interface, in SwiftUI.
 - Press Command-U to run the tests. They never touch your own map.
 - The Xcode project is generated from `project.yml`. After adding a file, run `xcodegen generate` ([XcodeGen](https://github.com/yonaskolb/XcodeGen)).
 - To try the app with a separate map, launch it with `-TravelDataFolder <folder>`.

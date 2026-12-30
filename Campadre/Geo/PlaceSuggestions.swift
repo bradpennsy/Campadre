@@ -26,7 +26,14 @@ extension PlaceFinder {
     /// than its search does, while search is better at kinds of places ("campground"), so a state uses both.
     /// Nationwide, search only steps in when there are no suggestions.
     @MainActor
-    static func suggestions(matching text: String, in state: USState?) async throws -> [PlaceSuggestion] {
+    static func suggestions(matching text: String, in state: USState?, near area: MKCoordinateRegion? = nil) async throws -> [PlaceSuggestion] {
+        if let area {
+            // Whatever is close by comes first, then the usual nationwide suggestions.
+            let close = try await places(matching: text, near: area).map { PlaceSuggestion($0) }
+            try Task.checkCancellation()
+            let rest = await completions(for: text, near: area).filter { isInUS($0.title, $0.subtitle) }.map { PlaceSuggestion($0) }
+            return close + rest.filter { new in !close.contains { $0.name == new.name } }
+        }
         guard let state else {
             let suggested = await completions(for: text, near: country).filter { isInUS($0.title, $0.subtitle) }
             try Task.checkCancellation()
