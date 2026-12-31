@@ -68,4 +68,30 @@ struct PlaceFinderTests {
         #expect(PlaceFinder.withoutCountry("United States") == "")
         #expect(PlaceFinder.withoutCountry("") == "")
     }
+
+    // MARK: Searching near a spot
+
+    private func row(_ name: String, _ address: String, in state: String) -> PlaceSuggestion {
+        PlaceSuggestion(FoundPlace(name: name, address: address, coordinate: wendover, state: StateAtlas.shared[state]!))
+    }
+
+    @Test func kindsOfPlacesAreListedNearestFirst() {
+        let near = [row("Goose Island Campground", "Moab, UT 84532, United States", in: "UT"), row("Moab KOA Holiday", "Moab, UT, United States", in: "UT")]
+        let anywhere = [row("Campground", "Mobile, AL, United States", in: "AL"), row("Goose Island Campground", "Moab, UT, United States", in: "UT")]
+        #expect(PlaceFinder.ranked(near: near, anywhere: anywhere, typed: "campground").map(\.name) == ["Goose Island Campground", "Moab KOA Holiday", "Campground"])
+    }
+
+    @Test func aTownBeingTypedComesBeforeWhateverIsNearby() {
+        let near = [row("Santa Fe Grill", "Moab, UT, United States", in: "UT"), row("Santa Fe", "Santa Fe, NM, United States", in: "NM")]
+        let anywhere = [row("Santa Fe, NM", "United States", in: "NM"), row("Santa Fe Springs, CA", "United States", in: "CA"), row("Santa Fe Ski Area", "Santa Fe, NM, United States", in: "NM")]
+        #expect(PlaceFinder.ranked(near: near, anywhere: anywhere, typed: "santa fe").map(\.name)
+            == ["Santa Fe, NM", "Santa Fe Springs, CA", "Santa Fe Grill", "Santa Fe Ski Area"])
+        #expect(PlaceFinder.ranked(near: near, anywhere: anywhere, typed: "grill").first?.name == "Santa Fe Grill")
+    }
+
+    @Test func manyTownsDoNotCrowdOutWhatIsNearby() {
+        let towns = ["MO", "IL", "MA", "OR"].map { row("Springfield, \($0)", "United States", in: $0) }
+        #expect(PlaceFinder.ranked(near: [row("Springfield Park", "Moab, UT", in: "UT")], anywhere: towns, typed: "Springfield").map(\.name)
+            == ["Springfield, MO", "Springfield, IL", "Springfield Park", "Springfield, MA", "Springfield, OR"])
+    }
 }

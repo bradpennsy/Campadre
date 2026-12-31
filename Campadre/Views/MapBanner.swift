@@ -14,3 +14,21 @@ struct MapBanner<Content: View>: View {
             .padding(12)
     }
 }
+
+/// What just happened to the trip, with a way to take it back.
+struct TripNotice: View {
+    let notice: TripPlanner.Notice
+
+    @Environment(TravelStore.self) private var store
+    @Environment(TripPlanner.self) private var planner
+
+    var body: some View {
+        MapBanner {
+            Text(notice.text).fixedSize(horizontal: false, vertical: true)
+            if notice.undoes != nil { Button(sized: "Undo") { store.history.undo() } }
+            Button("Close", systemImage: "xmark") { planner.notice = nil }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+        }
+    }
+}

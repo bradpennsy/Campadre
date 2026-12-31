@@ -14,6 +14,13 @@ struct SettingsView: View {
     init(store: TravelStore) { _files = State(initialValue: MapFiles(store: store)) }
 
     var body: some View {
+        // Extra large text makes it taller than a small laptop's screen, so there it scrolls. The 40 leaves room for the title bar.
+        CappedHeight(limit: (NSScreen.main?.visibleFrame.height ?? 800) - 40) { form }
+            .fileWindows(for: files)
+            .sheet(isPresented: $isSettingHome) { AddressSheet.home(in: store) }
+    }
+
+    private var form: some View {
         Form {
             Section {
                 Picker("Theme", selection: $theme) {
@@ -70,9 +77,6 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .text(.body)
         .frame(width: 480 + textSize.extraWidth * 1.8)
-        .fixedSize(horizontal: false, vertical: true)
-        .fileWindows(for: files)
-        .sheet(isPresented: $isSettingHome) { AddressSheet.home(in: store) }
     }
 
     private func row(_ text: String, _ button: String, action: @escaping () -> Void) -> some View {

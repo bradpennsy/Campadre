@@ -18,11 +18,17 @@ final class TripPlanner {
     private var unsaved: Stop?
     private var draftTrip: UUID?
     /// The stop whose details are showing.
-    var selection: UUID?
-    /// Set while the next stop should go in the middle of a drive.
+    var selection: UUID? { didSet { if selection != oldValue { isMoving = false } } }
+    /// The stop the new one goes before, or nil for the end of the trip.
+    private(set) var next: UUID?
+    /// Set while the next stop should go between two others.
     private(set) var between: Gap?
+    /// Set while the next stop is for nights already over, so it goes straight onto the map as visited.
+    var past: Past?
     /// Whether the map is waiting for a spot to add.
     private(set) var isPlacing = false
+    /// Whether the next click on the map moves the stop that's open.
+    var isMoving = false
     /// A stop they have reached but not said what they're doing at. Undo may have taken it away since.
     var arriving: Arrival? {
         reached.flatMap { arrival in
@@ -41,6 +47,8 @@ final class TripPlanner {
     var look: MKCoordinateRegion?
     /// Goes up when the map should show the whole trip again.
     private(set) var overviews = 0
+    /// The part of the map in view, for searching there first.
+    @ObservationIgnored var visible: MKCoordinateRegion?
     private(set) var today = CalendarDay.today
 
     let store: TravelStore
@@ -52,18 +60,29 @@ final class TripPlanner {
     /// The draft as it started out, to tell whether losing it would matter.
     @ObservationIgnored private var blank: Stop?
 
-    struct Gap: Equatable {
+    struct Gap {
         let from: any Spot
         let to: Stop
-        let halfway: CLLocationCoordinate2D
+        /// The middle of the drive, when it's long enough to want a stop there.
+        var halfway: CLLocationCoordinate2D?
 
-        static func == (a: Gap, b: Gap) -> Bool { a.to.id == b.to.id && a.halfway.latitude == b.halfway.latitude && a.halfway.longitude == b.halfway.longitude }
+        /// Around the middle of a long drive, or else both ends.
+        var area: MKCoordinateRegion {
+            halfway.map { MKCoordinateRegion(center: $0, latitudinalMeters: 160_000, longitudinalMeters: 160_000) } ?? MKCoordinateRegion(around: [from.coordinate, to.coordinate])
+        }
     }
 
-    struct Arrival {
+    /// Nights that went by without a stop.
+    struct Past {
+        var arrival: CalendarDay
+        let nights: Int
+    }
+
+    struct Arrival: Identifiable {
         let stop: Stop
         let trip: UUID
         let day: CalendarDay?
+        var id: UUID { stop.id }
     }
 
     struct Notice {
@@ -108,6 +127,9 @@ final class TripPlanner {
         plan?.days.first { $0.id == selection }?.stop ?? trip?.maybe.first { $0.id == selection }
     }
 
+    /// Whether this is the stop to mark as open. Not while a new one's panel is showing instead.
+    func isPicked(_ stop: Stop) -> Bool { selection == stop.id && draft == nil }
+
     // MARK: Trips
 
     func show(_ trip: UUID) {
@@ -117,6 +139,8 @@ final class TripPlanner {
             overviews += 1
         }
     }
+
+    func showWholeTrip() { overviews += 1 }
 
     func newTrip(from pins: [Place] = []) {
         let trip = TravelData.trip(from: pins)
@@ -151,19 +175,51 @@ final class TripPlanner {
 
     // MARK: Adding stops
 
-    /// Waits for a click on the map or a search. With a drive given, the stop goes between its ends.
-    func place(between gap: Gap? = nil) {
+    /// Waits for a click on the map or a search. The stop goes after the one that's open, or at the end.
+    func place() { place(after: selection) }
+
+    /// The same, for right after a stop.
+    func place(after stop: UUID?) {
+        let next = follower(of: stop)
         leaveDraft { [self] in
-            (selection, notice, between, isPlacing) = (nil, nil, gap, true)
+            (selection, notice, self.next, isPlacing) = (nil, nil, next, true)
         }
     }
 
-    func stopPlacing() { (between, isPlacing) = (nil, false) }
+    /// The same, for a certain stretch of the trip, which the map then shows.
+    func place(before next: UUID?, between gap: Gap?, past: Past? = nil) {
+        leaveDraft { [self] in
+            (selection, notice, self.next, between, self.past, isPlacing) = (nil, nil, next, gap, past, true)
+            look = gap?.area
+        }
+    }
 
-    /// Starts a new stop at a spot, or moves the one being added there.
+    func stopPlacing() { (next, between, past, isPlacing) = (nil, nil, nil, false) }
+
+    /// What a new stop right after this one would go before. Nil, for the end, when there is no such stop or nothing can go there.
+    private func follower(of stop: UUID?) -> UUID? {
+        guard let stop, let trip, trip.anchors.contains(where: { $0.id == stop }) else { return nil }
+        return trip.stop(after: stop)?.id
+    }
+
+    /// The stop the new one comes after, or nil at the front of the trip.
+    var draftAnchor: UUID? {
+        get {
+            guard let trip else { return nil }
+            return trip.stops[..<(trip.stops.firstIndex { $0.id == next } ?? trip.stops.count)].last?.id
+        }
+        set { next = trip?.stop(after: newValue)?.id }
+    }
+
+    /// Starts a new stop at a spot, or moves the one being added or moved there.
     func put(at spot: CLLocationCoordinate2D, in state: USState, name: String? = nil) {
         guard let trip else { return }
         notice = nil
+        if isMoving, let stop = selected {
+            isMoving = false
+            store.update("Move Stop") { $0.changeStop(stop.id, in: trip.id) { ($0.latitude, $0.longitude, $0.stateCode) = (spot.latitude, spot.longitude, state.code) } }
+            return
+        }
         if var moved = draft {
             (moved.latitude, moved.longitude, moved.stateCode) = (spot.latitude, spot.longitude, state.code)
             // A name that came with the last spot goes with it. One that was typed stays.
@@ -173,7 +229,8 @@ final class TripPlanner {
             }
             draft = moved
         } else {
-            let stop = Stop(stateCode: state.code, name: name ?? "", latitude: spot.latitude, longitude: spot.longitude)
+            if !isPlacing { next = follower(of: selection) }
+            let stop = Stop(stateCode: state.code, name: name ?? "", latitude: spot.latitude, longitude: spot.longitude, nights: past?.nights ?? 1)
             (draftTrip, draft, blank, selection) = (trip.id, stop, stop, nil)
         }
         if name == nil { nameSpot() }
@@ -198,18 +255,37 @@ final class TripPlanner {
         return draft != blank
     }
 
+    /// Somewhere already stayed needs a visit type before it can go on the map.
+    var canSaveDraft: Bool { past == nil || draft?.typeID != nil }
+
+    var unsavedDetail: String { canSaveDraft ? "If you don't add it, what you entered will be lost." : "To add it, first choose what you did there." }
+
     func saveDraft(asMaybe: Bool = false) {
-        guard var stop = draft, let trip else { return }
-        let next = between?.to.id
-        if asMaybe {
+        guard canSaveDraft, var stop = draft, let trip else { return }
+        var pinID: UUID?
+        if let past, let type = stop.typeID {
+            let pin = Place(stateCode: stop.stateCode, typeID: type, name: stop.name, latitude: stop.latitude, longitude: stop.longitude, arrival: past.arrival,
+                            departure: stop.nights == 0 ? nil : past.arrival.adding(stop.nights), notes: stop.notes)
+            pinID = pin.id
+            store.update("Add Stop") {
+                $0.places.append(pin)
+                $0.join(pin.id, to: trip.id)
+            }
+        } else if asMaybe {
             stop.booked = nil
             store.update("Add to Maybe") { $0.change(trip.id) { $0.maybe.append(stop) } }
         } else {
-            store.update("Add Stop") { $0.add(stop, to: trip.id, before: next) }
+            store.update("Add Stop") { [next] in $0.add(stop, to: trip.id, before: next) }
         }
         dropDraft()
         selection = nil
         overviews += 1
+        if asMaybe {
+            say("Added \(title(of: stop)) to Maybe.")
+            revealed = stop.id
+        } else {
+            sayAdded(self.trip?.stops.first { $0.id == stop.id || pinID != nil && $0.placeID == pinID }?.id)
+        }
     }
 
     func dropDraft() {
@@ -227,6 +303,9 @@ final class TripPlanner {
         }
     }
 
+    /// A stop for the list to scroll to.
+    var revealed: UUID?
+
     func select(_ stop: UUID?) {
         leaveDraft { [self] in
             notice = nil
@@ -234,13 +313,30 @@ final class TripPlanner {
         }
     }
 
-    /// The day the new stop would fall on.
-    var draftArrival: CalendarDay? {
-        guard var draft, let trip else { return nil }
-        draft.booked = nil
+    /// The days the new stop would get.
+    var draftDay: Itinerary.Day? {
+        guard let draft, let trip else { return nil }
+        if let past { return Itinerary.Day(stop: draft, arrival: past.arrival, departure: past.arrival.adding(draft.nights), free: 0, missed: 0, over: 0) }
         var data = store.data
-        data.add(draft, to: trip.id, before: between?.to.id)
-        return data.trip(trip.id).flatMap { data.itinerary(for: $0, today: today).days.first { $0.id == draft.id }?.arrival }
+        data.add(draft, to: trip.id, before: next)
+        return data.trip(trip.id).flatMap { data.itinerary(for: $0, today: today).days.first { $0.id == draft.id } }
+    }
+
+    // MARK: Moving through the list
+
+    /// Where the trip has got to: tonight's stop, else the next one, else the last.
+    var current: UUID? {
+        guard let days = plan?.days else { return nil }
+        return (days.first { $0.isTonight(today) } ?? days.first { !$0.stop.isMade } ?? days.last)?.id
+    }
+
+    /// Opens the stop above or below the one that's open.
+    func step(_ step: Int) {
+        guard let trip, let from = selection ?? current else { return }
+        let stops = (trip.stops + trip.maybe).map(\.id)
+        guard let i = stops.firstIndex(of: from) else { return }
+        // The first press only shows where the keys start from.
+        select(stops[selection == nil ? i : min(max(i + step, 0), stops.count - 1)])
     }
 
     // MARK: On the road
@@ -256,7 +352,10 @@ final class TripPlanner {
 
     private func snooze(_ stop: UUID) -> String { "\(stop) \(today.text)" }
 
-    func askTomorrow(about stop: UUID) { notYet = snooze(stop) }
+    func askTomorrow(about stop: Stop) {
+        notYet = snooze(stop.id)
+        notice = Notice(text: "Campadre will ask about \(title(of: stop)) again tomorrow.")
+    }
 
     /// Puts a stop on the map as visited, first asking what they're doing there if that was never chosen.
     func arrive(at stop: Stop, in trip: UUID, on day: CalendarDay? = nil) {
@@ -281,17 +380,44 @@ final class TripPlanner {
         say("Moved \(title(of: stop)) to Maybe.")
     }
 
+    /// Puts a stop from Maybe at the end of the trip and leaves it open, so it can be put somewhere else.
     func fitIn(_ stop: Stop) {
         guard let trip else { return }
-        store.update("Add to Trip") { $0.fitIn(stop.id, in: trip.id) }
+        leaveDraft { [self] in
+            store.update("Add to Trip") { $0.fitIn(stop.id, in: trip.id) }
+            selection = stop.id
+            sayAdded(stop.id)
+        }
+    }
+
+    /// Dated pins from the trip's days that it doesn't have, each with the stop it would come before.
+    var looseStays: [(pin: Place, next: UUID?)] { trip.map { store.data.looseStays(for: $0, today: today) } ?? [] }
+
+    /// Puts a pin already on the map into the trip.
+    func join(_ pin: Place) {
+        guard let trip else { return }
+        leaveDraft { [self] in
+            store.update("Add to Trip") { $0.join(pin.id, to: trip.id) }
+            selection = nil
+            sayAdded(self.trip?.stops.first { $0.placeID == pin.id }?.id)
+        }
+    }
+
+    private func sayAdded(_ stop: UUID?) {
+        guard let day = plan?.days.first(where: { $0.id == stop }) else { return }
+        say("Added \(title(of: day.stop)), \(day.span).")
+        revealed = day.id
     }
 
     func remove(_ stop: Stop) {
         guard let trip else { return }
         store.update("Remove Stop") { $0.removeStop(stop.id, from: trip.id, today: today) }
         if selection == stop.id { selection = nil }
-        say("Removed \(title(of: stop)).")
+        say(stop.isMade ? "Removed \(title(of: stop)) from this trip. It's still on your map." : "Removed \(title(of: stop)).")
     }
+
+    /// Takes out whichever stop is open.
+    func removeSelected() { if draft == nil, let selected { remove(selected) } }
 
     func setNights(_ nights: Int, of stop: UUID) {
         guard let trip else { return }
@@ -306,6 +432,12 @@ final class TripPlanner {
         store.update("Change Order") { $0.moveStops(in: trip.id, from: [i], to: step < 0 ? i - 1 : i + 2) }
     }
 
+    func move(_ stop: UUID, after other: UUID?) {
+        guard let trip else { return }
+        store.update("Change Order") { $0.moveStop(stop, after: other, in: trip.id) }
+        revealed = stop
+    }
+
     func canMove(_ stop: UUID, by step: Int) -> Bool {
         guard let trip, let i = trip.stops.firstIndex(where: { $0.id == stop }), !trip.stops[i].isMade else { return false }
         return (trip.madeCount ..< trip.stops.count).contains(i + step)
@@ -315,6 +447,8 @@ final class TripPlanner {
         stop.name.isEmpty ? StateAtlas.shared[stop.stateCode].map { "Stop in \($0.name)" } ?? "Stop" : stop.name
     }
 
+    func title(of pin: Place) -> String { pin.name.isEmpty ? store.data.type(pin.typeID)?.name ?? "Place" : pin.name }
+
     func title(of spot: any Spot) -> String {
         switch spot {
         case let stop as Stop: title(of: stop)
@@ -323,21 +457,27 @@ final class TripPlanner {
         }
     }
 
+    /// What to tell them now, unless the change it would undo is no longer the latest.
+    var currentNotice: Notice? { notice.flatMap { $0.undoes == nil || $0.undoes == store.history.undos.last?.id ? $0 : nil } }
+
     private func say(_ text: String) { notice = Notice(text: text, undoes: store.history.undos.last?.id) }
 }
 
 extension Itinerary.Day {
     /// "Apr 12 – 15, 3 nights"
     var text: String {
-        stop.nights == 0 ? "\(Self.short(arrival)), no overnight" : "\(span), \(Self.nights(stop.nights))"
+        stop.nights == 0 ? "\(span), no overnight" : "\(span), \(Self.nights(stop.nights))"
     }
 
-    /// "Apr 12 – 15" or "Dec 31 – Jan 1"
-    private var span: String {
-        "\(Self.short(arrival)) – \(arrival.month == departure.month ? "\(departure.day)" : Self.short(departure))"
+    /// "Apr 12 – 15", "Dec 31 – Jan 1", or only "Apr 12" without a night there
+    var span: String {
+        arrival == departure ? Self.short(arrival) : "\(Self.short(arrival)) – \(arrival.month == departure.month ? "\(departure.day)" : Self.short(departure))"
     }
 
     static func short(_ day: CalendarDay) -> String { day.date.formatted(.dateTime.month(.abbreviated).day()) }
+
+    /// "Dec 23, 2026"
+    static func full(_ day: CalendarDay) -> String { day.date.formatted(date: .abbreviated, time: .omitted) }
 
     static func nights(_ count: Int) -> String { "\(count) night\(count == 1 ? "" : "s")" }
 }

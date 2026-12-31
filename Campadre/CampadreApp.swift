@@ -28,10 +28,13 @@ struct CampadreApp: App {
                 .frame(minWidth: 960 + textSize.extraWidth * 2, minHeight: 600)
                 .fileWindows(for: files)
                 .followsTheme()
-                .onAppear { delegate.store = store }
+                .onAppear {
+                    delegate.store = store
+                    delegate.unsaved = UnsavedWork(pin: pin, planner: planner)
+                }
         }
         .defaultSize(width: 1240, height: 780)
-        .commands { AppCommands(store: store, files: files, window: window) }
+        .commands { AppCommands(store: store, files: files, planner: planner, window: window) }
 
         Window("Campadre Help", id: HelpView.window) {
             HelpView().followsTheme()

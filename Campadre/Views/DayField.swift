@@ -8,6 +8,10 @@ struct DayField: View {
     var start = CalendarDay.today
     /// The first day that can be chosen.
     var earliest: CalendarDay?
+    /// The last day that can be chosen.
+    var latest: CalendarDay?
+    /// Whether it can go back to not being set.
+    var canClear = true
 
     @State private var isOpen = false
     @State private var shown = Date.now
@@ -29,7 +33,7 @@ struct DayField: View {
     }
 
     private var calendar: some View {
-        let dates = (earliest?.date ?? .distantPast)...
+        let dates = (earliest?.date ?? .distantPast) ... (latest?.date ?? .distantFuture)
         let picked = Binding(get: { shown }, set: {
             shown = $0
             day = CalendarDay($0)
@@ -45,7 +49,7 @@ struct DayField: View {
                 .datePickerStyle(.graphical)
                 .labelsHidden()
             HStack {
-                if day != nil {
+                if day != nil, canClear {
                     Button(sized: "Clear") {
                         day = nil
                         isOpen = false

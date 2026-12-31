@@ -36,20 +36,25 @@ struct StopEditor: View {
 
     private func planned(_ stop: Binding<Stop>, isNew: Bool) -> some View {
         let isMaybe = !isNew && planner.trip?.maybe.contains { $0.id == stop.wrappedValue.id } ?? false
-        let day = planner.plan?.days.first { $0.id == stop.wrappedValue.id }
+        let day = isNew ? planner.draftDay : planner.plan?.days.first { $0.id == stop.wrappedValue.id }
+        let isPast = isNew && planner.past != nil
         return VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(isNew ? "Add a stop" : isMaybe ? "Maybe" : "Stop").text(.heading)
+                        if let day { Text(day.text).note() }
                         if isNew {
-                            Text("Not the right spot? Click the map again.").note().fixedSize(horizontal: false, vertical: true)
-                        } else if let day {
-                            Text(day.text).note()
+                            Text("Not the right spot? Click the map again, or drag the icon.").note().fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            Button(sized: "Move on Map", systemImage: "mappin.and.ellipse") { planner.isMoving = true }
+                                .disabled(planner.isMoving)
+                                .help("Then click the right spot. You can also drag its icon.")
+                                .padding(.top, 2)
                         }
                     }
 
-                    if day != nil, let trip = planner.trip, trip.start <= planner.today || trip.madeCount > 0 {
+                    if !isNew, day != nil, let trip = planner.trip, trip.start <= planner.today || trip.madeCount > 0 {
                         Button(sized: "I'm Here Now", systemImage: "checkmark.circle") { planner.arrive(at: stop.wrappedValue, in: trip.id, on: planner.today) }
                             .help("Puts it on your map as visited, from today")
                     }
@@ -58,20 +63,20 @@ struct StopEditor: View {
                         TextField("Name", text: stop.name, prompt: Text("Optional")).labelsHidden()
                     }
 
+                    if !isMaybe, !isPast, let trip = planner.trip { order(stop.wrappedValue, in: trip, isNew: isNew) }
+
                     PanelField("How long?") {
-                        HStack(spacing: 10) {
-                            NightsStepper(nights: stop.wrappedValue.nights, name: planner.title(of: stop.wrappedValue)) { stop.wrappedValue.nights = max(0, $0) }
-                            Text(stop.wrappedValue.nights == 0 ? "No overnight" : Itinerary.Day.nights(stop.wrappedValue.nights))
+                        StayLength(nights: stop.wrappedValue.nights, name: planner.title(of: stop.wrappedValue), arrival: day?.arrival, arrive: isPast ? { planner.past?.arrival = $0 } : nil) {
+                            stop.wrappedValue.nights = max(0, $0)
                         }
                     }
 
-                    if !isMaybe {
-                        booking(stop, planned: isNew ? planner.draftArrival : day?.arrival, over: day?.over ?? 0)
-                    }
+                    if !isMaybe, !isPast { booking(stop, planned: day?.arrival, over: isNew ? 0 : day?.over ?? 0) }
 
-                    PanelField("What will you do there?") {
-                        Picker("What will you do there?", selection: stop.typeID) {
-                            Text("Not decided yet").tag(UUID?.none)
+                    let question = isPast ? "What did you do there?" : "What will you do there?"
+                    PanelField(question) {
+                        Picker(question, selection: stop.typeID) {
+                            if !isPast { Text("Not decided yet").tag(UUID?.none) }
                             ForEach(store.data.types) { type in
                                 HStack(spacing: 7) {
                                     TypeBadge(type: type, size: 18 * textSize.scale)
@@ -100,7 +105,22 @@ struct StopEditor: View {
             }
 
             Divider()
-            if isNew { newButtons } else { savedButtons(stop.wrappedValue, isMaybe: isMaybe) }
+            if isNew { newButtons(isPast: isPast) } else { savedButtons(stop.wrappedValue, isMaybe: isMaybe) }
+        }
+    }
+
+    /// Which stop it comes after, to put it anywhere without dragging.
+    @ViewBuilder private func order(_ stop: Stop, in trip: Trip, isNew: Bool) -> some View {
+        let others = trip.anchors.filter { $0.id != stop.id }
+        if others.count + (trip.madeCount == 0 ? 1 : 0) > 1 {
+            let before = trip.stops.firstIndex { $0.id == stop.id }.flatMap { $0 > 0 ? trip.stops[$0 - 1].id : nil }
+            PanelField("Comes after") {
+                Picker("Comes after", selection: Binding(get: { isNew ? planner.draftAnchor : before }, set: { if isNew { planner.draftAnchor = $0 } else { planner.move(stop.id, after: $0) } })) {
+                    if trip.madeCount == 0 { Text(planner.start.map(planner.title) ?? "The start of the trip").tag(UUID?.none) }
+                    ForEach(others) { Text(planner.title(of: $0)).tag(UUID?.some($0.id)) }
+                }
+                .labelsHidden()
+            }
         }
     }
 
@@ -118,8 +138,8 @@ struct StopEditor: View {
                         TextField("Check-in", text: stop.checkIn, prompt: Text("Such as 3 PM")).labelsHidden()
                     }
                     GridRow {
-                        Text("Number")
-                        TextField("Confirmation number", text: stop.confirmation, prompt: Text("Confirmation")).labelsHidden()
+                        Text("Confirmation")
+                        TextField("Confirmation number", text: stop.confirmation, prompt: Text("Number")).labelsHidden()
                     }
                 }
                 Text(over > 0 ? "The stops before it run \(Itinerary.Day.nights(over)) past this day. Shorten one, or change the booking."
@@ -130,12 +150,15 @@ struct StopEditor: View {
         }
     }
 
-    private var newButtons: some View {
-        HStack {
-            Button(sized: "Cancel") { planner.dropDraft() }.keyboardShortcut(.cancelAction)
-            Spacer()
-            Button(sized: "Maybe") { planner.saveDraft(asMaybe: true) }.help("Keep it for later without fitting it in")
-            Button(sized: "Add Stop") { planner.saveDraft() }.keyboardShortcut(.defaultAction)
+    private func newButtons(isPast: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !planner.canSaveDraft { Text("Choose what you did there, then click Add Stop.").text(.note) }
+            HStack {
+                Button(sized: "Cancel") { planner.dropDraft() }.keyboardShortcut(.cancelAction)
+                Spacer()
+                if !isPast { Button(sized: "Add to Maybe") { planner.saveDraft(asMaybe: true) }.help("Keep it for later without fitting it in") }
+                Button(sized: "Add Stop") { planner.saveDraft() }.keyboardShortcut(.defaultAction).disabled(!planner.canSaveDraft)
+            }
         }
         .padding(12)
     }
@@ -150,7 +173,8 @@ struct StopEditor: View {
                 Button(sized: "Move to Maybe") { if let trip = planner.trip { planner.setAside(stop, in: trip.id) } }
                     .help("Takes it out of the trip but keeps it for later")
             }
-            Button(sized: "Done") { planner.select(nil) }.keyboardShortcut(.cancelAction)
+            // While a stop is being moved, Escape stops that first.
+            Button(sized: "Done") { planner.select(nil) }.keyboardShortcut(planner.isMoving ? nil : .cancelAction)
         }
         .padding(12)
     }
@@ -172,10 +196,7 @@ struct StopEditor: View {
                     }
                     if planner.canChangeNights(of: day), pin?.arrival != nil {
                         PanelField("How long?") {
-                            HStack(spacing: 10) {
-                                NightsStepper(nights: stop.nights, name: planner.title(of: stop)) { planner.setNights($0, of: stop.id) }
-                                Text(stop.nights == 0 ? "No overnight" : Itinerary.Day.nights(stop.nights))
-                            }
+                            StayLength(nights: stop.nights, name: planner.title(of: stop), arrival: day.arrival) { planner.setNights($0, of: stop.id) }
                         }
                     }
                     if stop.booked != nil, !(stop.confirmation + stop.checkIn).isEmpty {
@@ -198,6 +219,43 @@ struct StopEditor: View {
                 Button(sized: "Done") { planner.select(nil) }.keyboardShortcut(.cancelAction)
             }
             .padding(12)
+        }
+    }
+}
+
+/// How many nights, or the day they leave, whichever is easier to say.
+private struct StayLength: View {
+    let nights: Int
+    let name: String
+    /// Nil while it has no days yet.
+    let arrival: CalendarDay?
+    /// Set when the first day can be changed too.
+    var arrive: ((CalendarDay) -> Void)?
+    let change: (Int) -> Void
+
+    @Environment(TripPlanner.self) private var planner
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                NightsStepper(nights: nights, name: name, change: change)
+                Text(nights == 0 ? "No overnight" : Itinerary.Day.nights(nights))
+            }
+            if let arrival {
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                    if let arrive {
+                        GridRow {
+                            Text("Arrived")
+                            DayField(title: "Arrived", day: Binding(get: { arrival }, set: { if let day = $0 { arrive(day) } }), latest: planner.today, canClear: false)
+                        }
+                    }
+                    GridRow {
+                        let title = arrive == nil ? "Leaving" : "Left"
+                        Text(title)
+                        DayField(title: title, day: Binding(get: { arrival.adding(nights) }, set: { if let day = $0 { change(arrival.days(until: day)) } }), earliest: arrival, canClear: false)
+                    }
+                }
+            }
         }
     }
 }

@@ -26,11 +26,11 @@ It has light and dark themes, larger text sizes and a built-in guide.
   <img src="docs/trip-light.png" alt="A trip through Colorado, Utah and Nevada: stops with dates, nights and drive times in a list, beside a map of the route">
 </picture>
 
-- **Start rough.** Give the trip a start date and an approximate end, then add stops by clicking the map or searching. Campadre works out each stop's dates and shows which nights are still free.
+- **Start rough.** Give the trip a start date and an approximate end, then add stops by clicking the map or searching. Campadre works out each stop's dates and shows which nights are still free. A new stop can go anywhere in the trip.
 - **Start from home.** Set your home address once in Settings, and the drive to the first stop counts too. Any trip can start from somewhere else.
 - **See the drives.** Times and routes come from Apple Maps, for a car. Drives over five hours are pointed out, with a button to look for a stop about halfway. You can change the limit in Settings.
 - **Mark what's booked.** Booked stops keep their date, confirmation number and check-in time while everything else moves around them.
-- **Change it as you go.** Drag stops into a new order, add a night, or move a stop to Maybe for later.
+- **Change it as you go.** Drag stops into a new order or to another spot on the map, add a night, or move a stop to Maybe for later. You can also add places you stayed that weren't in the plan.
 - **Turn plans into visits.** When a stop's day comes, Campadre asks if you made it. If you did, it goes on your map.
 
 Planning works without internet. New drive times fill in once you're back online.

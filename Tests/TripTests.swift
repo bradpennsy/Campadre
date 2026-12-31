@@ -102,6 +102,89 @@ struct TripTests {
         #expect(trip.stops.map(\.name) == ["Hot Springs", "Oklahoma City", "Palo Duro", "Santa Fe"])
     }
 
+    @Test mutating func movesAStopToRightAfterAnother() {
+        data.moveStop(named("Santa Fe"), after: named("Hot Springs"), in: id)
+        #expect(trip.stops.map(\.name) == ["Hot Springs", "Santa Fe", "Oklahoma City", "Palo Duro"])
+        data.moveStop(named("Hot Springs"), after: named("Oklahoma City"), in: id)
+        #expect(trip.stops.map(\.name) == ["Santa Fe", "Oklahoma City", "Hot Springs", "Palo Duro"])
+        data.moveStop(named("Palo Duro"), after: nil, in: id)
+        #expect(trip.stops.map(\.name) == ["Palo Duro", "Santa Fe", "Oklahoma City", "Hot Springs"])
+        data.arrive(at: named("Palo Duro"), in: id, as: data.types[1].id)
+        data.moveStop(named("Hot Springs"), after: nil, in: id)
+        #expect(trip.stops.map(\.name) == ["Palo Duro", "Hot Springs", "Santa Fe", "Oklahoma City"])
+        data.moveStop(named("Palo Duro"), after: named("Oklahoma City"), in: id)
+        #expect(trip.stops.first?.name == "Palo Duro")
+    }
+
+    @Test mutating func knowsWhichStopsAnotherCanComeAfter() {
+        #expect(trip.stop(after: named("Oklahoma City"))?.name == "Palo Duro" && trip.stop(after: named("Santa Fe")) == nil)
+        #expect(trip.stop(after: nil)?.name == "Hot Springs" && trip.anchors.count == 4)
+        data.arrive(at: named("Hot Springs"), in: id, as: data.types[1].id)
+        data.arrive(at: named("Oklahoma City"), in: id, as: data.types[1].id)
+        #expect(trip.anchors.map(\.name) == ["Oklahoma City", "Palo Duro", "Santa Fe"])
+        // Nothing new can come between two already made, so it goes right after the last of them.
+        #expect(trip.stop(after: named("Hot Springs"))?.name == "Palo Duro")
+    }
+
+    // MARK: Stays the plan didn't have
+
+    private mutating func addPin(_ name: String, _ from: CalendarDay, _ to: CalendarDay?) {
+        data.places.append(Place(stateCode: "NM", typeID: data.types[0].id, name: name, latitude: 35, longitude: -106, arrival: from, departure: to))
+    }
+
+    private func loose(_ today: CalendarDay) -> [String] {
+        data.looseStays(for: trip, today: today).map { stay in "\(stay.pin.name) > \(trip.stops.first { $0.id == stay.next }?.name ?? "end")" }
+    }
+
+    @Test mutating func findsPinsFromTheTripsDaysThatItDoesNotHave() {
+        data.arrive(at: named("Hot Springs"), in: id, as: data.types[1].id)
+        data.arrive(at: named("Palo Duro"), in: id, as: data.types[1].id)
+        addPin("Little Rock", day(4, 7), day(4, 9))
+        addPin("Long ago", day(3, 20), day(3, 22))
+        addPin("During Hot Springs", day(4, 4), day(4, 5))
+        addPin("Amarillo", day(4, 12), nil)
+        addPin("Not there yet", day(4, 15), day(4, 16))
+        #expect(loose(day(4, 13)) == ["Little Rock > Palo Duro", "Amarillo > Oklahoma City"])
+    }
+
+    @Test mutating func findsPinsAfterTheLastStopUntilTheTripIsOver() {
+        data.trips[0].stops = []
+        addPin("First", day(4, 3), day(4, 5))
+        addPin("Week after", day(4, 27), day(4, 28))
+        #expect(loose(day(4, 30)) == ["First > end"])
+        data.trips[0].end = nil
+        addPin("Soon after", day(4, 6), day(4, 8))
+        addPin("Next", day(4, 10), day(4, 12))
+        #expect(loose(day(4, 30)) == ["First > end", "Soon after > end"])
+        data.join(data.places[0].id, to: id)
+        data.join(data.places[2].id, to: id)
+        #expect(loose(day(4, 30)) == ["Next > end"])
+    }
+
+    @Test mutating func aPinJoinsTheTripOnItsOwnDays() {
+        data.arrive(at: named("Hot Springs"), in: id, as: data.types[1].id)
+        data.arrive(at: named("Palo Duro"), in: id, as: data.types[1].id)
+        addPin("Little Rock", day(4, 7), day(4, 9))
+        let pin = data.places.last!.id, pins = data.places.count
+        #expect(plan(day(4, 11)).days[1].missed == 2)
+        data.join(pin, to: id)
+        #expect(trip.stops.map(\.name) == ["Hot Springs", "Little Rock", "Palo Duro", "Oklahoma City", "Santa Fe"])
+        #expect(plan(day(4, 11)).days.map(\.missed) == [0, 0, 0, 0, 0] && data.places.count == pins && trip.madeCount == 3)
+        data.join(pin, to: id)
+        #expect(trip.stops.count == 5)
+        addPin("Lubbock", day(4, 12), day(4, 14))
+        data.join(data.places.last!.id, to: id)
+        #expect(trip.stops[3].name == "Lubbock" && plan(day(4, 13)).days[4].arrival == day(4, 14))
+    }
+
+    @Test mutating func countsNightsMissedSinceTheLastStop() {
+        #expect(plan(day(4, 17)).missedAtEnd == 0)
+        #expect(plan(day(4, 19)).missedAtEnd == 2 && plan(day(4, 19)).freeAtEnd == 1)
+        #expect(plan(day(6, 1)).missedAtEnd == 3)
+        data.trips[0].end = nil
+        #expect(plan(day(6, 1)).missedAtEnd == 0)
+    }
+
     // MARK: On the road
 
     @Test mutating func aPlannedStopIsNotVisitedUntilTheyArrive() throws {

@@ -15,6 +15,8 @@ struct StateView: View {
     @Environment(TravelStore.self) private var store
     @Environment(PinDraft.self) private var pin
     @Environment(MainWindow.self) private var window
+    @Environment(TripPlanner.self) private var planner
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(PreferenceKey.mapStyle) private var mapStyle = StateMapStyle.standard
     @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
@@ -23,8 +25,6 @@ struct StateView: View {
     @State private var asking: Question?
     /// Whether the next click on the map moves the open pin.
     @State private var isMoving = false
-    /// How far the open pin has been dragged so far.
-    @State private var drag = CGSize.zero
     /// While the mouse is on the open pin, dragging moves the pin and not the map.
     @State private var isOverPin = false
 
@@ -87,7 +87,7 @@ struct StateView: View {
         }
         .onChange(of: found?.id) { if let found { chooseResult(found) } }
         .onChange(of: store.data) { pin.mapChanged() }
-        .onChange(of: pin.place?.id) { (isMoving, isOverPin, drag) = (false, false, .zero) }
+        .onChange(of: pin.place?.id) { (isMoving, isOverPin) = (false, false) }
         .onDisappear { pin.discard() }
         .alert(asking?.title ?? "", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { question in
             if question.canSave {
@@ -143,18 +143,7 @@ struct StateView: View {
     /// The pin being added or edited, which can be dragged.
     private func openPin(_ place: Place, _ proxy: MapProxy) -> some View {
         PinView(type: store.data.type(place.typeID), selected: true)
-            .offset(drag)
-            .onHover { if drag == .zero { isOverPin = $0 } }
-            .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .global)
-                .onChanged { drag = $0.translation }
-                .onEnded { move in
-                    // The pin's tip moves as far as the mouse did.
-                    if let tip = proxy.convert(place.coordinate, to: .global),
-                       let coordinate = proxy.convert(CGPoint(x: tip.x + move.translation.width, y: tip.y + move.translation.height), from: .global) {
-                        drop(at: coordinate)
-                    }
-                    (drag, isOverPin) = (.zero, false)
-                })
+            .modifier(MapDrag(spot: place.coordinate, map: proxy, isOver: $isOverPin) { drop(at: $0) })
             .help("Drag to move this pin")
             .accessibilityLabel(title(of: place))
     }
@@ -173,6 +162,8 @@ struct StateView: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
             }
+        } else if let notice = planner.currentNotice {
+            TripNotice(notice: notice)
         }
     }
 
@@ -325,7 +316,7 @@ struct StateView: View {
     }
 
     private func show(_ spot: CLLocationCoordinate2D, meters: CLLocationDistance) {
-        withAnimation { camera = .region(MKCoordinateRegion(center: spot, latitudinalMeters: meters, longitudinalMeters: meters)) }
+        withAnimation(reduceMotion ? nil : .default) { camera = .region(MKCoordinateRegion(center: spot, latitudinalMeters: meters, longitudinalMeters: meters)) }
     }
 
     private func saveDraft() {

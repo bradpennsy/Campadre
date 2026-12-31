@@ -147,3 +147,20 @@ final class DriveTimes {
 extension Spot {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
 }
+
+extension MKCoordinateRegion {
+    /// The smallest area with every spot in it and some room around them. The whole country when there are none.
+    init(around spots: [CLLocationCoordinate2D]) {
+        guard let first = spots.first else {
+            self = PlaceFinder.country
+            return
+        }
+        var (south, north, west, east) = (first.latitude, first.latitude, first.longitude, first.longitude)
+        for spot in spots {
+            (south, north) = (min(south, spot.latitude), max(north, spot.latitude))
+            (west, east) = (min(west, spot.longitude), max(east, spot.longitude))
+        }
+        self.init(center: CLLocationCoordinate2D(latitude: (south + north) / 2, longitude: (west + east) / 2),
+                  span: MKCoordinateSpan(latitudeDelta: min(max((north - south) * 1.35, 1.5), 120), longitudeDelta: min(max((east - west) * 1.25, 1.5), 300)))
+    }
+}

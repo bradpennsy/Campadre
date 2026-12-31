@@ -28,11 +28,15 @@ extension PlaceFinder {
     @MainActor
     static func suggestions(matching text: String, in state: USState?, near area: MKCoordinateRegion? = nil) async throws -> [PlaceSuggestion] {
         if let area {
-            // Whatever is close by comes first, then the usual nationwide suggestions.
-            let close = try await places(matching: text, near: area).map { PlaceSuggestion($0) }
-            try Task.checkCancellation()
-            let rest = await completions(for: text, near: area).filter { isInUS($0.title, $0.subtitle) }.map { PlaceSuggestion($0) }
-            return close + rest.filter { new in !close.contains { $0.name == new.name } }
+            async let search = places(matching: text, near: area)
+            let anywhere = await completions(for: text, near: area).filter { isInUS($0.title, $0.subtitle) }.map { PlaceSuggestion($0) }
+            do {
+                return ranked(near: try await search.map { PlaceSuggestion($0) }, anywhere: anywhere, typed: text)
+            } catch {
+                // On a slow connection one can time out while the other gets through.
+                guard !anywhere.isEmpty else { throw error }
+                return anywhere
+            }
         }
         guard let state else {
             let suggested = await completions(for: text, near: country).filter { isInUS($0.title, $0.subtitle) }
@@ -55,6 +59,18 @@ extension PlaceFinder {
         // Names containing what was typed go first.
         let rows = searched + suggested
         return rows.filter { $0.name.localizedStandardContains(text) } + rows.filter { !$0.name.localizedStandardContains(text) }
+    }
+
+    /// Puts what's near the map first, except that a town whose name is being typed beats a shop nearby with that name in it.
+    static func ranked(near: [PlaceSuggestion], anywhere: [PlaceSuggestion], typed: String) -> [PlaceSuggestion] {
+        // Towns come as "Moab, UT" with nothing but the country under it.
+        let towns = anywhere.filter { $0.detail.isEmpty && state(of: $0.name, "") != nil && $0.name.range(of: typed, options: [.anchored, .caseInsensitive]) != nil }.prefix(2)
+        let close = near.filter { row in
+            guard case .place(let place) = row.source else { return true }
+            return !towns.contains { $0.name == "\(place.name), \(place.state.code)" }
+        }
+        let first = towns + close
+        return first + anywhere.filter { new in !first.contains { $0.name == new.name } }
     }
 
     /// Empty when the suggestion service can't be reached: search covers for it, and reports real outages.

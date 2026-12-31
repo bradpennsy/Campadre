@@ -19,6 +19,8 @@ struct ContentView: View {
     @State private var opening: Place?
     /// Whether to ask about the open pin before going to the trips.
     @State private var isLeavingPin = false
+    /// What to do once there.
+    @State private var afterSwitch: (() -> Void)?
     @State private var search = PlaceSearch()
     @State private var detail = ViewLocator()
     @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
@@ -26,11 +28,8 @@ struct ContentView: View {
     /// The state searches are limited to. Trips cross state lines.
     private var searchState: USState? { mode == .visited ? openState : nil }
 
-    /// Around the middle of a long drive while looking for a stop on it.
-    private var searchArea: MKCoordinateRegion? {
-        guard mode == .trips, let gap = planner.between else { return nil }
-        return MKCoordinateRegion(center: gap.halfway, latitudinalMeters: 200_000, longitudinalMeters: 200_000)
-    }
+    /// While planning, whatever part of the map is showing is searched first.
+    private var searchArea: MKCoordinateRegion? { mode == .trips ? planner.visible : nil }
 
     var body: some View {
         NavigationSplitView {
@@ -48,22 +47,28 @@ struct ContentView: View {
                 ArrivalCard()
                 if mode == .visited { RankingList().text(.body) } else { TripList().text(.body) }
             }
+            // macOS works out the least height for a sidebar with its words wrapped far too narrow, which pushed the ends out of a small window.
+            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
             .navigationSplitViewColumnWidth(min: 310 + textSize.extraWidth, ideal: 320 + textSize.extraWidth, max: 380 + textSize.extraWidth)
         } detail: {
             // One flat top bar with one line under it. The system's own shading differs over maps, plain areas and scrolling lists.
             VStack(spacing: 0) {
                 Divider()
                 ZStack(alignment: .top) {
+                    // It stays underneath the trips, so it can have the keyboard again as soon as they close.
+                    USMapView(zoomTarget: zoomTarget, isShowing: mode == .visited, open: { open($0) })
+                        .text(.body)
+                        .accessibilityHidden(openState != nil || mode == .trips)
                     if mode == .trips {
                         TripView(isSearching: !search.query.isEmpty, open: open)
                     } else {
-                        USMapView(zoomTarget: zoomTarget, open: { open($0) })
-                            .text(.body)
-                            .accessibilityHidden(openState != nil)
                         if let openState {
                             StateView(state: openState, found: found, opening: opening, isSearching: !search.query.isEmpty, close: close)
                                 .id(openState.code)
                                 .transition(.opacity)
+                        } else if let notice = planner.currentNotice {
+                            // The state and trip maps show it themselves.
+                            TripNotice(notice: notice).text(.body)
                         }
                     }
                     if search.isShowingResults {
@@ -90,25 +95,21 @@ struct ContentView: View {
         .onChange(of: isShowingState, initial: true) { window.isShowingState = isShowingState }
         .onChange(of: window.findRequests) { search.focus() }
         .onChange(of: window.wanted) {
-            if let wanted = window.wanted { show(wanted) }
-            window.wanted = nil
+            if let wanted = window.wanted { show(wanted, then: window.next) }
+            (window.wanted, window.next) = (nil, nil)
         }
         .onAppear {
             // Otherwise macOS reopens the Colors window at launch if it was open at quit.
             NSColorPanel.shared.isRestorable = false
             NSColorPanel.shared.close()
         }
-        // For closing the window and quitting. The state view asks about moving around in the app.
-        .dismissalConfirmationDialog(pin.hasChanges ? pin.question : "Add this new stop to your trip?", shouldPresent: pin.hasChanges || planner.draftHasChanges) {
-            if pin.hasChanges {
-                if !pin.isMissingType { Button("Save") { pin.save() } }
-                Button("Don't Save", role: .destructive) { pin.discard() }
-            } else {
-                Button("Add Stop") { planner.saveDraft() }
-                Button("Don't Add", role: .destructive) { planner.dropDraft() }
+        // For closing the window. The state view asks about moving around in the app, and the app itself about quitting.
+        .dismissalConfirmationDialog(unsaved.question, shouldPresent: !unsaved.isEmpty) {
+            ForEach(unsaved.choices) { choice in
+                Button(choice.title, role: choice.loses ? .destructive : nil, action: choice.action)
             }
         } message: {
-            Text(pin.hasChanges ? pin.questionDetail : "If you don't add it, what you entered will be lost.")
+            Text(unsaved.detail)
         }
         .alert("Travel history", isPresented: Binding(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) {
             Button("OK") { store.problem = nil }
@@ -120,17 +121,21 @@ struct ContentView: View {
                 Button("Save") {
                     pin.save()
                     switchTo(.trips)
+                    goOn()
                 }
             }
             Button("Don't Save", role: .destructive) {
                 pin.discard()
                 switchTo(.trips)
+                goOn()
             }
-            Button("Keep Editing", role: .cancel) {}
+            Button("Keep Editing", role: .cancel) { afterSwitch = nil }
         } message: {
             Text(pin.questionDetail)
         }
     }
+
+    private var unsaved: UnsavedWork { UnsavedWork(pin: pin, planner: planner) }
 
     private var isShowingState: Bool { mode == .visited && openState != nil }
 
@@ -158,9 +163,25 @@ struct ContentView: View {
     // MARK: Going places
 
     /// Switches between places visited and trips, asking first about a pin with unsaved changes.
-    private func show(_ side: AppMode) {
-        guard side != mode else { return }
-        if pin.hasChanges { isLeavingPin = true } else { switchTo(side) }
+    private func show(_ side: AppMode) { show(side, then: nil) }
+
+    private func show(_ side: AppMode, then next: (() -> Void)?) {
+        afterSwitch = next
+        if side != mode {
+            guard !pin.hasChanges else {
+                isLeavingPin = true
+                return
+            }
+            switchTo(side)
+        }
+        goOn()
+    }
+
+    /// Does what was waiting for the switch. The new side has to be there first, and the question gone.
+    private func goOn() {
+        guard let next = afterSwitch else { return }
+        afterSwitch = nil
+        Task { next() }
     }
 
     private func switchTo(_ side: AppMode) {
@@ -193,6 +214,7 @@ struct ContentView: View {
     private func open(_ state: USState, at place: FoundPlace? = nil) {
         guard zoomTarget == nil else { return }
         search.clear()
+        planner.notice = nil
         (found, opening) = (place, nil)
         guard !reduceMotion else {
             zoomTarget = state
@@ -208,6 +230,7 @@ struct ContentView: View {
 
     private func close() {
         search.clear()
+        planner.notice = nil
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { openState = nil }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) { zoomTarget = nil }
     }

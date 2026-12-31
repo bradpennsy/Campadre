@@ -1,9 +1,10 @@
 import AppKit
 
-/// Makes sure the last changes are on disk before the app quits. The window itself asks about an unsaved pin.
+/// Makes sure nothing is lost when the app quits.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var store: TravelStore?
+    var unsaved: UnsavedWork?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // SwiftUI brings a menu up to date only as it opens. Without this, pressing Command-Z could find Undo still turned off.
@@ -13,6 +14,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return event
         }
+    }
+
+    /// The window's own question only comes up on the desktop in view. Quitting from the Dock or logging out while another app
+    /// fills the screen would lose what's unsaved without a word.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let unsaved, !unsaved.isEmpty else { return .terminateNow }
+        if !sender.isActive { sender.activate() }
+        let choices = unsaved.choices
+        let alert = NSAlert()
+        alert.messageText = unsaved.question
+        alert.informativeText = unsaved.detail
+        for choice in choices { alert.addButton(withTitle: choice.title).hasDestructiveAction = choice.loses }
+        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+        let answer = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+        guard choices.indices.contains(answer) else { return .terminateCancel }
+        choices[answer].action()
+        return .terminateNow
     }
 
     func applicationWillTerminate(_ notification: Notification) {

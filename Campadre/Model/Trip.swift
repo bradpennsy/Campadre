@@ -51,6 +51,15 @@ struct Trip: Codable, Identifiable, Hashable, Sendable {
     var maybe: [Stop] = []
 
     var madeCount: Int { stops.prefix(while: \.isMade).count }
+
+    /// The stops that one still ahead can come right after: the last one made and all those ahead.
+    var anchors: [Stop] { Array(stops.dropFirst(max(0, madeCount - 1))) }
+
+    /// The stop that something new right after this one would push back, or nil at the end. Nothing goes in among those already made.
+    func stop(after other: UUID?) -> Stop? {
+        let spot = max(madeCount, stops.firstIndex { $0.id == other }.map { $0 + 1 } ?? 0)
+        return spot < stops.count ? stops[spot] : nil
+    }
 }
 
 /// A trip worked out day by day. Only bookings and stops already made have dates of their own; the rest follow from the order and the nights.
@@ -77,6 +86,8 @@ struct Itinerary: Equatable {
     let freeAtEnd: Int?
     /// How many nights the stops run past the end date.
     let overAtEnd: Int
+    /// Nights with nowhere to stay since the last stop was over, up to the end date. None when the trip has no end date.
+    let missedAtEnd: Int
 
     /// All the nights that can still be filled, or nil when the trip has no end date.
     var free: Int? { freeAtEnd.map { $0 + days.map(\.free).reduce(0, +) } }
@@ -103,6 +114,7 @@ struct Itinerary: Equatable {
         }
         freeAtEnd = trip.end.map { max(0, max(next, today).days(until: $0)) }
         overAtEnd = trip.end.map { max(0, $0.days(until: next)) } ?? 0
+        missedAtEnd = trip.end.map { max(0, next.days(until: min(today, $0))) } ?? 0
     }
 
     /// The stops ahead whose day has come, to ask one by one whether they made it.
@@ -157,6 +169,12 @@ extension TravelData {
             trip.stops.removeAll { stop in moving.contains { $0.id == stop.id } }
             trip.stops.insert(contentsOf: moving, at: spot)
         }
+    }
+
+    /// Moves a stop ahead to right after another one, or to the front when none is given.
+    mutating func moveStop(_ stop: UUID, after other: UUID?, in trip: UUID) {
+        guard stop != other, let stops = self.trip(trip)?.stops, let from = stops.firstIndex(where: { $0.id == stop }) else { return }
+        moveStops(in: trip, from: [from], to: stops.firstIndex { $0.id == other }.map { $0 + 1 } ?? 0)
     }
 
     /// Makes a stay longer or shorter. For one already made, its pin's dates change too.
@@ -240,6 +258,26 @@ extension TravelData {
     }
 
     // MARK: Trips from pins
+
+    /// Dated pins from this trip's days that it doesn't have yet, each with the stop it would come before. Stays the plan already covers don't count.
+    func looseStays(for trip: Trip, today: CalendarDay = .today) -> [(pin: Place, next: UUID?)] {
+        let used = Set(trips.flatMap(\.stops).compactMap(\.placeID)), days = itinerary(for: trip, today: today).days
+        return places.filter { !used.contains($0.id) }.compactMap { pin in pin.arrival.map { (pin, $0) } }.sorted { $0.1 < $1.1 }.compactMap { pin, came in
+            let spot = days.firstIndex { !$0.stop.isMade || $0.arrival > came } ?? days.count
+            let left = spot == 0 ? trip.start : days[spot - 1].departure
+            // The end date is only a rough one, so a few days past it still count.
+            guard left <= came, came <= today, came <= max(left, trip.end ?? left).adding(3) else { return nil }
+            return (pin, spot < days.count ? days[spot].id : nil)
+        }
+    }
+
+    /// Puts a pin already on the map into a trip, in among the stops made by its day.
+    mutating func join(_ place: UUID, to trip: UUID) {
+        guard let pin = places.first(where: { $0.id == place }), let now = self.trip(trip), !now.stops.contains(where: { $0.placeID == place }) else { return }
+        let made = itinerary(for: now).days.prefix(now.madeCount)
+        let spot = pin.arrival.flatMap { came in made.firstIndex { $0.arrival > came } } ?? now.madeCount
+        change(trip) { $0.stops.insert(Stop(pin), at: spot) }
+    }
 
     /// The latest run of dated pins that aren't in a trip yet, in order. Up to three nights in a row can be missing. Empty when there aren't at least two.
     var looseRun: [Place] {

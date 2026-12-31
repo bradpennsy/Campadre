@@ -11,6 +11,7 @@ private struct TripSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: $planner.form) { TripFormView(form: $0) }
+            .sheet(item: Binding(get: { planner.arriving }, set: { if $0 == nil { planner.cancelArriving() } })) { ArrivalSheet(arrival: $0) }
             .sheet(isPresented: $planner.isSettingHome) { AddressSheet.home(in: planner.store) }
             .alert("Delete “\(planner.deleting?.name ?? "")”?", isPresented: Binding(get: { planner.deleting != nil }, set: { if !$0 { planner.deleting = nil } }), presenting: planner.deleting) { trip in
                 Button("Cancel", role: .cancel) {}
@@ -44,19 +45,19 @@ private struct TripFormView: View {
                     TextField("Name", text: $form.name, prompt: Text("Optional")).labelsHidden()
                 }
                 GridRow {
-                    Text("Starts")
-                    DayField(title: "Starts", day: Binding(get: { form.start }, set: {
+                    Text("Start date")
+                    DayField(title: "Start date", day: Binding(get: { form.start }, set: {
                         form.start = $0
                         if let end = form.end, let start = $0, end < start { form.end = nil }
                     }))
                 }
                 GridRow {
-                    Text("Starts from")
+                    Text("Starting point")
                     startMenu
                 }
                 GridRow {
-                    Text("Ends about")
-                    DayField(title: "Ends about", day: $form.end, start: (form.pins.last?.departure ?? form.start)?.adding(7) ?? .today, earliest: form.start)
+                    Text("End date")
+                    DayField(title: "End date", day: $form.end, start: (form.pins.last?.departure ?? form.start)?.adding(7) ?? .today, earliest: form.start)
                 }
             }
             Text("A rough end date is fine. It shows how many nights you still have to fill, and you can change it anytime.")
@@ -107,7 +108,7 @@ private struct TripFormView: View {
             Text(chosen).text(.body)
         }
         .fixedSize(horizontal: place == nil, vertical: true)
-        .accessibilityLabel("Starts from: \(chosen)")
+        .accessibilityLabel("Starting point: \(chosen)")
     }
 
     private func choice(_ name: String, _ origin: Trip.Origin?) -> some View {

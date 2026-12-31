@@ -12,18 +12,26 @@ final class MainWindow {
     var findRequests = 0
     /// The side of the app picked from the menu, until the window gets to it.
     var wanted: AppMode?
+    /// What to do once it's there.
+    var next: (() -> Void)?
 }
 
 /// The app's own menu bar commands.
 struct AppCommands: Commands {
     let store: TravelStore
     let files: MapFiles
+    let planner: TripPlanner
     let window: MainWindow
 
+    @AppStorage(PreferenceKey.mode) private var mode = AppMode.visited
     @Environment(\.openWindow) private var openWindow
     @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
 
     var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("New Trip…", systemImage: "plus") { onTrips { planner.newTrip() } }
+                .keyboardShortcut("n")
+        }
         CommandGroup(replacing: .importExport) {
             Button("Back Up…", systemImage: "externaldrive") { files.backUp() }
             Button("Restore from Backup…", systemImage: "clock.arrow.circlepath") { files.restore() }
@@ -67,6 +75,18 @@ struct AppCommands: Commands {
                 .disabled(textSize.smaller == nil)
             Divider()
         }
+        CommandMenu("Trip") {
+            Group {
+                Button("Add a Stop", systemImage: "mappin.and.ellipse") { onTrips { planner.place() } }
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                Button("Edit Trip…", systemImage: "pencil") { onTrips { planner.editTrip() } }
+                Button("Show Whole Trip", systemImage: "arrow.down.right.and.arrow.up.left") { onTrips { planner.showWholeTrip() } }
+            }
+            .disabled(planner.trip == nil)
+            Divider()
+            moveButton("Move Stop Up", systemImage: "arrow.up", by: -1).keyboardShortcut(.upArrow, modifiers: [.command, .option])
+            moveButton("Move Stop Down", systemImage: "arrow.down", by: 1).keyboardShortcut(.downArrow, modifiers: [.command, .option])
+        }
         CommandGroup(replacing: .help) {
             Button("Campadre Help", systemImage: "questionmark.circle") { openWindow(id: HelpView.window) }
                 .keyboardShortcut("?")
@@ -76,6 +96,18 @@ struct AppCommands: Commands {
     private func show(_ mode: AppMode) {
         openWindow(id: MainWindow.id)
         window.wanted = mode
+    }
+
+    /// Goes to the trips first. An unsaved pin is asked about on the way.
+    private func onTrips(_ action: @escaping () -> Void) {
+        window.next = action
+        show(.trips)
+    }
+
+    private func moveButton(_ title: String, systemImage: String, by step: Int) -> some View {
+        let stop = mode == .trips && planner.draft == nil ? planner.selection : nil
+        return Button(title, systemImage: systemImage) { if let stop { planner.move(stop, by: step) } }
+            .disabled(!(stop.map { planner.canMove($0, by: step) } ?? false))
     }
 }
 

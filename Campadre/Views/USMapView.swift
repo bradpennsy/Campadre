@@ -3,6 +3,8 @@ import SwiftUI
 /// The whole country, each state filled with the color of its top-ranked visit and marked with its icon.
 struct USMapView: View {
     let zoomTarget: USState?
+    /// Off while the trips cover it.
+    let isShowing: Bool
     let open: (USState) -> Void
 
     @Environment(TravelStore.self) private var store
@@ -14,6 +16,8 @@ struct USMapView: View {
     @State private var showsCursor = false
     @FocusState private var hasKeyboard: Bool
     @State private var headerHeight: CGFloat = 44
+
+    private var canUseKeys: Bool { isShowing && zoomTarget == nil }
 
     private let atlas = StateAtlas.shared
     /// States too small to click comfortably get a label out in the Atlantic, listed north to south.
@@ -73,17 +77,25 @@ struct USMapView: View {
                 .opacity(zoomTarget == nil ? 1 : 0)
         }
         .background(Color(nsColor: .windowBackgroundColor))
-        .focusable(zoomTarget == nil)
+        .focusable(canUseKeys)
         .focused($hasKeyboard)
         .focusEffectDisabled()
-        .onChange(of: hasKeyboard) { if hasKeyboard { showsCursor = NSApp.currentEvent?.type == .keyDown } }
+        .onChange(of: hasKeyboard) {
+            // Tab shows where the keys have got to. A click doesn't, nor does a shortcut that led back here.
+            if hasKeyboard { showsCursor = NSApp.currentEvent.map { $0.type == .keyDown && !$0.modifierFlags.contains(.command) } ?? false }
+        }
         .onMoveCommand(perform: move)
         .onKeyPress(keys: [.return, .space]) { _ in
             guard showsCursor, let cursor else { return .ignored }
             open(cursor)
             return .handled
         }
-        .onAppear { cursor = cursor ?? atlas["KS"] }
+        .onAppear {
+            cursor = cursor ?? atlas["KS"]
+            hasKeyboard = canUseKeys
+        }
+        // Back from a state or the trips, the arrow keys work again without a click on the map first.
+        .onChange(of: canUseKeys) { if canUseKeys { hasKeyboard = true } }
     }
 
     private func move(_ direction: MoveCommandDirection) {
