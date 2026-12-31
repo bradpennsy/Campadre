@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.finishRename()
         while store.isUnsaved, askToTryAgain(store.problem) { store.retrySaving() }
         store.finishForGood()
+        unsaved?.planner.drives.keepOnly(store.data.routes)
     }
 
     private func askToTryAgain(_ problem: String?) -> Bool {

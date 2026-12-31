@@ -74,6 +74,24 @@ struct DriveTimesTests {
         await filling.value
     }
 
+    @Test func forgetsDrivesNoTripUses() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let home = StartPoint(name: "Home", address: "", latitude: 41.2345, longitude: -96.5432)
+        var data = TravelData.starter
+        data.trips = [Trip(name: "Spring", start: .today, stops: [a, b])]
+        data.setHome(home)
+        let times = times()
+        for route in data.routes { await times.fill(in: route) }
+        await times.fill(in: [b, c])
+        times.keepOnly(data.routes)
+        #expect(times.drive(from: home, to: a) != nil && times.drive(from: a, to: b) != nil && times.drive(from: b, to: c) == nil)
+        // Nothing about where they live stays on the Mac once it's cleared.
+        data = .starter
+        times.keepOnly(data.routes)
+        #expect(times.drive(from: home, to: a) == nil && self.times().drive(from: home, to: a) == nil)
+        #expect(try !String(contentsOf: folder.appending(path: "drives.json"), encoding: .utf8).contains("41.2345"))
+    }
+
     @Test func putsTimesInPlainWords() {
         func text(_ hours: Double) -> String { Drive(seconds: hours * 3600, meters: 0, line: []).text }
         #expect(text(5.6) == "5½ hr drive" && text(3.6) == "3½ hr drive" && text(8.9) == "9 hr drive" && text(1) == "1 hr drive")

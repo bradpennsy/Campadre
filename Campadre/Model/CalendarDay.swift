@@ -36,6 +36,13 @@ struct CalendarDay: Hashable, Comparable, Sendable {
     /// 2026-07-04
     var text: String { String(format: "%04d-%02d-%02d", year, month, day) }
 
+    /// Reads 2026-07-04. Nil for anything else.
+    init?(_ text: String) {
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, (1 ... 12).contains(parts[1]), (1 ... 31).contains(parts[2]) else { return nil }
+        self.init(year: parts[0], month: parts[1], day: parts[2])
+    }
+
     static func < (a: CalendarDay, b: CalendarDay) -> Bool { (a.year, a.month, a.day) < (b.year, b.month, b.day) }
 
     private static func calendar(_ zone: TimeZone) -> Calendar {
@@ -52,11 +59,10 @@ extension CalendarDay: Codable {
             self.init(savedMoment: try saved.decode(Date.self))
             return
         }
-        let parts = text.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3, (1 ... 12).contains(parts[1]), (1 ... 31).contains(parts[2]) else {
+        guard let day = CalendarDay(text) else {
             throw DecodingError.dataCorruptedError(in: saved, debugDescription: "“\(text)” isn't a date.")
         }
-        self.init(year: parts[0], month: parts[1], day: parts[2])
+        self = day
     }
 
     func encode(to encoder: Encoder) throws {

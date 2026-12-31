@@ -12,7 +12,12 @@ enum AppMode: String {
 final class TripPlanner {
     /// A stop being added. It isn't part of the trip until it is saved, and is gone if the trip is.
     var draft: Stop? {
-        get { store.data.trip(draftTrip) == nil ? nil : unsaved }
+        get {
+            guard var stop = unsaved, store.data.trip(draftTrip) != nil else { return nil }
+            // Its visit type may have been deleted since it was chosen.
+            if let type = stop.typeID, store.data.type(type) == nil { stop.typeID = nil }
+            return stop
+        }
         set { unsaved = newValue }
     }
     private var unsaved: Stop?
@@ -20,7 +25,12 @@ final class TripPlanner {
     /// The stop whose details are showing.
     var selection: UUID? { didSet { if selection != oldValue { isMoving = false } } }
     /// The stop the new one goes before, or nil for the end of the trip.
-    private(set) var next: UUID?
+    private(set) var next: UUID? {
+        get { followers.first { id in trip?.stops.contains { $0.id == id && (past != nil || !$0.isMade) } == true } }
+        set { followers = trip.flatMap { trip in trip.stops.firstIndex { $0.id == newValue }.map { trip.stops[$0...].map(\.id) } } ?? [] }
+    }
+    /// That stop and all those behind it, so the new one keeps its place if the first of them leaves the trip.
+    private var followers: [UUID] = []
     /// Set while the next stop should go between two others.
     private(set) var between: Gap?
     /// Set while the next stop is for nights already over, so it goes straight onto the map as visited.
@@ -55,8 +65,8 @@ final class TripPlanner {
     let drives: DriveTimes
     @ObservationIgnored private let settings: UserDefaults
     private var chosen: UUID? { didSet { settings.set(chosen?.uuidString, forKey: "openTrip") } }
-    /// The stop they said "Not Yet" to, and when. It is asked about again the next day.
-    private var notYet: String? { didSet { settings.set(notYet, forKey: "notYet") } }
+    /// The stops they said "Not Yet" to, and the day they last did. Each is asked about again the next day.
+    private var notYet: [String: String] { didSet { settings.set(notYet, forKey: "notYet") } }
     /// The draft as it started out, to tell whether losing it would matter.
     @ObservationIgnored private var blank: Stop?
 
@@ -81,7 +91,10 @@ final class TripPlanner {
     struct Arrival: Identifiable {
         let stop: Stop
         let trip: UUID
-        let day: CalendarDay?
+        /// The day they got there. Nil for the one planned.
+        var day: CalendarDay?
+        /// The days it may have been, latest first, when that has to be asked.
+        var days: [CalendarDay] = []
         var id: UUID { stop.id }
     }
 
@@ -107,20 +120,21 @@ final class TripPlanner {
     init(store: TravelStore, drives: DriveTimes, settings: UserDefaults = .standard) {
         (self.store, self.drives, self.settings) = (store, drives, settings)
         chosen = settings.string(forKey: "openTrip").flatMap(UUID.init)
-        notYet = settings.string(forKey: "notYet")
+        notYet = settings.dictionary(forKey: "notYet") as? [String: String] ?? [:]
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.today = .today }
         }
     }
 
-    var trip: Trip? { store.data.trip(chosen) ?? store.data.currentTrip(today) }
+    /// The trip that's open. While a stop is being added that's its trip, even once another would be the current one.
+    var trip: Trip? { (draft == nil ? nil : store.data.trip(draftTrip)) ?? store.data.trip(chosen) ?? store.data.currentTrip(today) }
     var plan: Itinerary? { trip.map { store.data.itinerary(for: $0, today: today) } }
 
     /// Where the trip's first drive begins, if that isn't at its first stop.
     var start: StartPoint? { trip.flatMap(store.data.startPoint) }
 
     /// Everywhere the trip goes, in order, start included.
-    var route: [any Spot] { (start.map { [$0] } ?? []) + (plan?.days.map(\.stop) ?? []) }
+    var route: [any Spot] { trip.map(store.data.route) ?? [] }
 
     /// The stop whose details are showing, wherever in the trip it is.
     var selected: Stop? {
@@ -345,16 +359,26 @@ final class TripPlanner {
     var due: (day: Itinerary.Day, trip: Trip, more: Int)? {
         for trip in store.data.trips.sorted(by: { $0.start > $1.start }) {
             let due = store.data.itinerary(for: trip, today: today).due(today)
-            if let day = due.first, notYet != snooze(day.id) { return (day, trip, due.count - 1) }
+            if let day = due.first, saidNotYet(to: day.stop) != today { return (day, trip, due.count - 1) }
         }
         return nil
     }
 
-    private func snooze(_ stop: UUID) -> String { "\(stop) \(today.text)" }
+    private func saidNotYet(to stop: Stop) -> CalendarDay? { notYet[stop.id.uuidString].flatMap(CalendarDay.init) }
 
     func askTomorrow(about stop: Stop) {
-        notYet = snooze(stop.id)
+        let ahead = Set(store.data.trips.flatMap(\.stops).filter { !$0.isMade }.map(\.id.uuidString))
+        notYet = notYet.filter { ahead.contains($0.key) }.merging([stop.id.uuidString: today.text]) { $1 }
         notice = Notice(text: "Campadre will ask about \(title(of: stop)) again tomorrow.")
+    }
+
+    /// Puts a stop whose day has come on the map. If they weren't there yet when last asked, it can have been any day since.
+    func confirm(_ day: Itinerary.Day, in trip: UUID) {
+        if let asked = saidNotYet(to: day.stop), day.arrival <= asked, asked < today {
+            reached = Arrival(stop: day.stop, trip: trip, days: (0...asked.days(until: today)).map { today.adding(-$0) })
+        } else {
+            arrive(at: day.stop, in: trip)
+        }
     }
 
     /// Puts a stop on the map as visited, first asking what they're doing there if that was never chosen.

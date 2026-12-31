@@ -33,10 +33,10 @@ struct AppCommands: Commands {
                 .keyboardShortcut("n")
         }
         CommandGroup(replacing: .importExport) {
-            Button("Back Up…", systemImage: "externaldrive") { files.backUp() }
-            Button("Restore from Backup…", systemImage: "clock.arrow.circlepath") { files.restore() }
+            Button("Back Up…", systemImage: "externaldrive") { withWindow { files.backUp() } }
+            Button("Restore from Backup…", systemImage: "clock.arrow.circlepath") { withWindow { files.restore() } }
             Divider()
-            Button("Export Spreadsheet…", systemImage: "square.and.arrow.up") { files.export() }
+            Button("Export Spreadsheet…", systemImage: "square.and.arrow.up") { withWindow { files.export() } }
                 .disabled(!files.canExport)
         }
         CommandGroup(replacing: .undoRedo) {
@@ -91,6 +91,12 @@ struct AppCommands: Commands {
             Button("Campadre Help", systemImage: "questionmark.circle") { openWindow(id: HelpView.window) }
                 .keyboardShortcut("?")
         }
+    }
+
+    /// The file windows belong to the main one, which may have been closed.
+    private func withWindow(_ action: @escaping () -> Void) {
+        openWindow(id: MainWindow.id)
+        Task { action() }
     }
 
     private func show(_ mode: AppMode) {

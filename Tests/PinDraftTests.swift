@@ -106,6 +106,65 @@ struct PinDraftTests {
         #expect(store.data.places[0].notes == "From the backup")
     }
 
+    @Test func newDatesFromATripKeepWhatIsBeingTyped() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func day(_ day: Int) -> CalendarDay { CalendarDay(year: 2027, month: 4, day: day) }
+        store.update { ($0.places[0].arrival, $0.places[0].departure) = (day(3), day(7)) }
+        pin.edit(store.data.places[0])
+        pin.place?.notes = "A long note"
+        // Reaching the next stop early ends this stay that day.
+        store.update { $0.places[0].departure = day(5) }
+        pin.mapChanged()
+        #expect(pin.place?.notes == "A long note" && pin.place?.departure == day(5) && pin.hasChanges)
+        pin.save()
+        #expect(store.data.places[0].notes == "A long note" && store.data.places[0].departure == day(5))
+
+        // A day changed here by hand stays, unless leaving would then come first.
+        pin.edit(store.data.places[0])
+        pin.place?.departure = day(9)
+        store.update { $0.places[0].departure = day(4) }
+        pin.mapChanged()
+        #expect(pin.place?.departure == day(9))
+        pin.discard()
+        pin.edit(store.data.places[0])
+        pin.place?.arrival = day(4)
+        store.update { ($0.places[0].arrival, $0.places[0].departure) = (day(1), day(2)) }
+        pin.mapChanged()
+        #expect(pin.place?.arrival == day(4) && pin.place?.departure == nil)
+    }
+
+    @Test func undoingWhatChangedItsDatesPutsThemBack() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func day(_ day: Int) -> CalendarDay { CalendarDay(year: 2027, month: 4, day: day) }
+        store.update { ($0.places[0].arrival, $0.places[0].departure) = (day(3), day(7)) }
+        pin.edit(store.data.places[0])
+        pin.place?.notes = "A long note"
+        store.update("Arrive") { $0.places[0].departure = day(5) }
+        pin.mapChanged()
+        store.history.undo()
+        pin.mapChanged()
+        #expect(pin.place?.notes == "A long note" && pin.place?.departure == day(7))
+        store.history.undo()
+        #expect(pin.place?.notes == "Red rock" && !pin.hasChanges)
+        for _ in 1...2 { store.history.redo(); pin.mapChanged() }
+        #expect(pin.place?.notes == "A long note" && pin.place?.departure == day(5))
+    }
+
+    @Test func newDatesReachTheTripThePinIsIn() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func day(_ day: Int) -> CalendarDay { CalendarDay(year: 2027, month: 4, day: day) }
+        store.update { data in
+            data.places[0].arrival = day(5)
+            data.places.append(Place(stateCode: "CO", typeID: data.types[0].id, name: "Estes Park", latitude: 40.4, longitude: -105.5, arrival: day(8), departure: day(9)))
+            data.trips = [Trip(name: "Spring", start: day(1), stops: data.places.map { Stop($0) })]
+        }
+        pin.edit(store.data.places[1])
+        pin.place?.arrival = day(2)
+        pin.place?.departure = day(4)
+        pin.save()
+        #expect(store.data.trips[0].stops.map(\.placeID) == [store.data.places[1].id, store.data.places[0].id])
+    }
+
     @Test func deletingATypeKeepsTheOpenPin() {
         defer { try? FileManager.default.removeItem(at: folder) }
         let (old, target) = (store.data.types[1].id, store.data.types[2].id)

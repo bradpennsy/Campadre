@@ -242,6 +242,58 @@ struct TripTests {
         #expect(plan(day(4, 5)).days[3].over == 2)
     }
 
+    @Test mutating func aStopConfirmedLateGoesWhereItsDayIs() {
+        data.arrive(at: named("Hot Springs"), in: id, as: data.types[1].id)
+        // They told the app about Santa Fe first, and only then that they had made it to Palo Duro on the way.
+        data.arrive(at: named("Santa Fe"), in: id, as: data.types[1].id, on: day(4, 11))
+        data.arrive(at: named("Palo Duro"), in: id, as: data.types[1].id)
+        #expect(trip.stops.map(\.name) == ["Hot Springs", "Palo Duro", "Santa Fe", "Oklahoma City"])
+        #expect(arrivals(day(4, 11)) == [day(4, 3), day(4, 9), day(4, 11), day(4, 16)])
+        // It was planned to last a night longer than there was before Santa Fe.
+        #expect(data.places.first { $0.name == "Palo Duro" }?.departure == day(4, 11))
+        #expect(plan(day(4, 11)).days.map(\.missed) == [0, 2, 0, 0])
+    }
+
+    @Test mutating func movingOnTheSameDayLeavesNoNightBehind() {
+        data.arrive(at: named("Hot Springs"), in: id, as: data.types[1].id)
+        data.arrive(at: named("Oklahoma City"), in: id, as: data.types[1].id, on: day(4, 3))
+        #expect(data.places[0].departure == nil && plan().days[0].stop.nights == 0 && plan().days[0].departure == day(4, 3))
+        #expect(plan(day(4, 3)).days.filter { $0.isTonight(day(4, 3)) }.map(\.stop.name) == ["Oklahoma City"])
+    }
+
+    @Test mutating func aPinsNewDatesChangeItsTrip() {
+        for name in ["Hot Springs", "Oklahoma City", "Palo Duro"] { data.arrive(at: named(name), in: id, as: data.types[1].id) }
+        var pin = data.places[2]
+        (pin.arrival, pin.departure) = (day(4, 1), day(4, 2))
+        data.save(pin)
+        #expect(trip.stops.map(\.name) == ["Palo Duro", "Hot Springs", "Oklahoma City", "Santa Fe"])
+        #expect(arrivals() == [day(4, 1), day(4, 3), day(4, 7), day(4, 8)])
+        // Without a day of its own, it stays after the stop it's behind.
+        pin = data.places[0]
+        (pin.arrival, pin.departure) = (nil, nil)
+        data.save(pin)
+        #expect(trip.stops.map(\.name) == ["Palo Duro", "Hot Springs", "Oklahoma City", "Santa Fe"])
+    }
+
+    @Test mutating func takingOutALeavingDayTakesOutItsNights() {
+        data.arrive(at: named("Hot Springs"), in: id, as: data.types[1].id)
+        var pin = data.places[0]
+        pin.departure = nil
+        data.save(pin)
+        #expect(plan().days[0].stop.nights == 0 && arrivals()[1] == day(4, 3))
+        // One that never had a leaving day counts as a night, since they may well still be there.
+        addPin("Amarillo", day(4, 4), nil)
+        data.join(data.places[1].id, to: id)
+        data.places[1].notes = "Windy"
+        data.save(data.places[1])
+        #expect(plan().days[1].stop.nights == 1 && plan().days[1].stop.notes == "Windy")
+    }
+
+    @Test mutating func savingANewPinAddsIt() {
+        data.save(Place(stateCode: "NM", typeID: data.types[0].id, name: "Taos", latitude: 36.4, longitude: -105.6))
+        #expect(data.places.map(\.name) == ["Taos"] && trip.stops.count == 4)
+    }
+
     @Test mutating func stayingLongerMovesWhatIsAheadAndThePin() {
         data.arrive(at: named("Hot Springs"), in: id, as: data.types[1].id)
         data.setNights(5, of: named("Hot Springs"), in: id)

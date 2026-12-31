@@ -86,6 +86,15 @@ final class DriveTimes {
         }
     }
 
+    /// Forgets every drive these routes don't have, so that a home address or a trip that was cleared leaves nothing behind.
+    func keepOnly(_ routes: [[any Spot]]) {
+        let used = Set(routes.flatMap { zip($0, $0.dropFirst()).map(Self.key) })
+        impossible.formIntersection(used)
+        guard known.keys.contains(where: { !used.contains($0) }) else { return }
+        known = known.filter { used.contains($0.key) }
+        save()
+    }
+
     private func save() {
         // Only a convenience: whatever doesn't get saved is looked up again.
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)

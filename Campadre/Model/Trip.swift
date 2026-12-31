@@ -33,6 +33,7 @@ extension Stop {
 
     fileprivate mutating func follow(_ place: Place) {
         (stateCode, name, latitude, longitude, typeID, notes) = (place.stateCode, place.name, place.latitude, place.longitude, place.typeID, place.notes)
+        // With no leaving day on the pin, the stop's own nights stand.
         if let arrival = place.arrival, let departure = place.departure { nights = max(0, arrival.days(until: departure)) }
     }
 }
@@ -51,6 +52,9 @@ struct Trip: Codable, Identifiable, Hashable, Sendable {
     var maybe: [Stop] = []
 
     var madeCount: Int { stops.prefix(while: \.isMade).count }
+
+    /// Where one made on this day goes among those already made: after any from the same day.
+    fileprivate func spot(for day: CalendarDay, among made: ArraySlice<Itinerary.Day>) -> Int { made.firstIndex { $0.arrival > day } ?? made.count }
 
     /// The stops that one still ahead can come right after: the last one made and all those ahead.
     var anchors: [Stop] { Array(stops.dropFirst(max(0, madeCount - 1))) }
@@ -128,6 +132,11 @@ extension TravelData {
 
     func itinerary(for trip: Trip, today: CalendarDay = .today) -> Itinerary { Itinerary(trip, places: places, today: today) }
 
+    /// Everywhere a trip goes, in order, with where it sets out from.
+    func route(of trip: Trip) -> [any Spot] { (startPoint(of: trip).map { [$0] } ?? []) + itinerary(for: trip).days.map(\.stop) }
+
+    var routes: [[any Spot]] { trips.map(route) }
+
     /// The trip to show when none was chosen: the one under way, else the next one, else the last.
     func currentTrip(_ today: CalendarDay = .today) -> Trip? {
         let byStart = trips.sorted { $0.start < $1.start }
@@ -186,23 +195,22 @@ extension TravelData {
         }
     }
 
-    /// Turns a stop into a pin. It arrives on the day planned unless another is given. A stay before it that would overlap ends that day.
+    /// Turns a stop into a pin, in among those already made by its day: the one planned unless another is given. The stay before it ends that day if it would overlap, and its own ends by the day of the next one made.
     mutating func arrive(at stop: UUID, in trip: UUID, as type: UUID, on day: CalendarDay? = nil) {
         guard let now = self.trip(trip), let planned = itinerary(for: now).days.first(where: { $0.id == stop }), !planned.stop.isMade else { return }
-        let arrival = day ?? planned.arrival
-        let made = now.madeCount
-        if made > 0, let i = places.firstIndex(where: { $0.id == now.stops[made - 1].placeID }), let came = places[i].arrival, came <= arrival,
-           let left = places[i].departure, left > arrival {
-            places[i].departure = came == arrival ? nil : arrival
+        let arrival = day ?? planned.arrival, made = itinerary(for: now).days.prefix(now.madeCount), spot = now.spot(for: arrival, among: made)
+        if spot > 0, made[spot - 1].departure > arrival, let i = places.firstIndex(where: { $0.id == made[spot - 1].stop.placeID }), let came = places[i].arrival {
+            setNights(came.days(until: arrival), of: made[spot - 1].id, in: trip)
         }
         var arrived = planned.stop
+        if spot < made.count { arrived.nights = min(arrived.nights, arrival.days(until: made[spot].arrival)) }
         let pin = Place(stateCode: arrived.stateCode, typeID: type, name: arrived.name, latitude: arrived.latitude, longitude: arrived.longitude,
                         arrival: arrival, departure: arrived.nights == 0 ? nil : arrival.adding(arrived.nights), notes: arrived.notes)
         places.append(pin)
         (arrived.typeID, arrived.placeID) = (type, pin.id)
         change(trip) { trip in
             trip.stops.removeAll { $0.id == stop }
-            trip.stops.insert(arrived, at: made)
+            trip.stops.insert(arrived, at: spot)
         }
     }
 
@@ -257,6 +265,28 @@ extension TravelData {
         for i in trips.indices { trips[i].stops.removeAll { $0.placeID.map { !pins.contains($0) } ?? false } }
     }
 
+    /// Adds a pin or replaces it. When its dates change, so do its nights and its place in the trip it belongs to.
+    mutating func save(_ pin: Place) {
+        guard let i = places.firstIndex(where: { $0.id == pin.id }) else { return places.append(pin) }
+        let old = places[i]
+        places[i] = pin
+        for trip in trips {
+            guard let stop = trip.stops.first(where: { $0.placeID == pin.id }) else { continue }
+            if old.departure != nil, pin.departure == nil { changeStop(stop.id, in: trip.id) { $0.nights = 0 } }
+            if old.arrival != pin.arrival, let came = pin.arrival { putInOrder(stop.id, came, in: trip.id) }
+        }
+    }
+
+    /// Moves a stop already made to where its day belongs among the others, if it's out of order.
+    private mutating func putInOrder(_ stop: UUID, _ came: CalendarDay, in trip: UUID) {
+        guard var now = self.trip(trip), let from = now.stops.firstIndex(where: { $0.id == stop }) else { return }
+        let moving = now.stops.remove(at: from)
+        let made = itinerary(for: now).days.prefix(now.madeCount)
+        if made.prefix(from).allSatisfy({ $0.arrival <= came }), made.dropFirst(from).allSatisfy({ came <= $0.arrival }) { return }
+        now.stops.insert(moving, at: now.spot(for: came, among: made))
+        change(trip) { $0 = now }
+    }
+
     // MARK: Trips from pins
 
     /// Dated pins from this trip's days that it doesn't have yet, each with the stop it would come before. Stays the plan already covers don't count.
@@ -274,8 +304,7 @@ extension TravelData {
     /// Puts a pin already on the map into a trip, in among the stops made by its day.
     mutating func join(_ place: UUID, to trip: UUID) {
         guard let pin = places.first(where: { $0.id == place }), let now = self.trip(trip), !now.stops.contains(where: { $0.placeID == place }) else { return }
-        let made = itinerary(for: now).days.prefix(now.madeCount)
-        let spot = pin.arrival.flatMap { came in made.firstIndex { $0.arrival > came } } ?? now.madeCount
+        let spot = pin.arrival.map { now.spot(for: $0, among: itinerary(for: now).days.prefix(now.madeCount)) } ?? now.madeCount
         change(trip) { $0.stops.insert(Stop(pin), at: spot) }
     }
 

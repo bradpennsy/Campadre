@@ -15,7 +15,10 @@ struct CampadreApp: App {
         _store = State(initialValue: store)
         _pin = State(initialValue: PinDraft(store: store))
         _files = State(initialValue: MapFiles(store: store))
-        _planner = State(initialValue: TripPlanner(store: store, drives: DriveTimes(folder: TravelStore.defaultFolder)))
+        let drives = DriveTimes(folder: TravelStore.defaultFolder)
+        // Quitting does this too, but not when the Mac loses power.
+        drives.keepOnly(store.data.routes)
+        _planner = State(initialValue: TripPlanner(store: store, drives: drives))
     }
 
     var body: some Scene {

@@ -13,7 +13,7 @@ struct ArrivalCard: View {
                     if more > 0 { Text("Then \(more) more stop\(more == 1 ? "" : "s") to ask about").note() }
                 }
                 HStack(spacing: 8) {
-                    Button(sized: "Yes") { planner.arrive(at: day.stop, in: trip.id) }.buttonStyle(.borderedProminent)
+                    Button(sized: "Yes") { planner.confirm(day, in: trip.id) }.buttonStyle(.borderedProminent)
                     Button(sized: "Not Yet") { planner.askTomorrow(about: day.stop) }.help("Asks again tomorrow")
                     Button(sized: "Skipped It") { planner.setAside(day.stop, in: trip.id) }.help("Moves it to Maybe")
                 }
@@ -32,7 +32,7 @@ struct ArrivalCard: View {
     }
 }
 
-/// Asks what they're doing at a stop they've reached, when the plan didn't say.
+/// Asks what day they reached a stop and what they're doing there, as far as neither is known.
 struct ArrivalSheet: View {
     let arrival: TripPlanner.Arrival
 
@@ -42,21 +42,23 @@ struct ArrivalSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("What are you doing at \(planner.title(of: arrival.stop))?").text(.title).fixedSize(horizontal: false, vertical: true)
+            Text(arrival.days.isEmpty ? "What are you doing at \(planner.title(of: arrival.stop))?" : "What day did you get to \(planner.title(of: arrival.stop))?")
+                .text(.title).fixedSize(horizontal: false, vertical: true)
             // Short enough for the smallest window, however many visit types there are.
             CappedHeight(limit: 380) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        ForEach(store.data.types) { type in
-                            Button { planner.finishArriving(arrival, as: type.id) } label: {
-                                HStack(spacing: 8) {
+                        if arrival.days.isEmpty {
+                            ForEach(store.data.types) { type in
+                                row { planner.finishArriving(arrival, as: type.id) } label: {
                                     TypeBadge(type: type, size: 20 * textSize.scale)
                                     Text(type.name)
                                 }
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 5)
                             }
-                            .buttonStyle(RowButtonStyle())
+                        } else {
+                            ForEach(arrival.days, id: \.self) { day in
+                                row { planner.arrive(at: arrival.stop, in: arrival.trip, on: day) } label: { Text(name(of: day)) }
+                            }
                         }
                     }
                 }
@@ -71,5 +73,19 @@ struct ArrivalSheet: View {
         .text(.body)
         .padding(20)
         .frame(width: 340 + textSize.extraWidth)
+    }
+
+    private func row(_ action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8, content: label)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 5)
+        }
+        .buttonStyle(RowButtonStyle())
+    }
+
+    private func name(of day: CalendarDay) -> String {
+        let date = Itinerary.Day.short(day)
+        return day == planner.today ? "Today, \(date)" : day.adding(1) == planner.today ? "Yesterday, \(date)" : date
     }
 }

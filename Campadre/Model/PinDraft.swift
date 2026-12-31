@@ -82,11 +82,13 @@ final class PinDraft {
         if !isNew {
             // Saving a pin that was cleared would bring it back, and one that was restored would lose the restored version.
             guard var saved = store.data.places.first(where: { $0.id == pin.id }) else { return discard() }
-            let type = saved.typeID
-            saved.typeID = start.typeID
+            // A new type, or dates that a trip gave it, can go in without losing what's being typed.
+            let now = saved
+            (saved.typeID, saved.arrival, saved.departure) = (start.typeID, start.arrival, start.departure)
             guard saved == start else { return discard() }
-            if pin.typeID == start.typeID { pin.typeID = type }
-            start.typeID = type
+            if pin.typeID == start.typeID { pin.typeID = now.typeID }
+            Self.updateDates(of: &pin, from: start, to: now)
+            start = now
         }
         let types = store.data.types
         // A new pin whose type is gone goes back to having none chosen.
@@ -98,6 +100,13 @@ final class PinDraft {
         isRemembering = false
         place = pin
         isRemembering = true
+    }
+
+    /// Takes over days that changed on the map, except those changed here by hand.
+    private static func updateDates(of pin: inout Place, from start: Place, to now: Place) {
+        if pin.arrival == start.arrival { pin.arrival = now.arrival }
+        if pin.departure == start.departure { pin.departure = now.departure }
+        if let arrival = pin.arrival, let departure = pin.departure, departure < arrival { pin.departure = nil }
     }
 
     // MARK: Undoing
@@ -142,13 +151,7 @@ final class PinDraft {
     func save() -> Place? {
         mapChanged()
         guard let place, !isMissingType else { return nil }
-        store.update(isNew ? "Add Place" : "Edit Place") { data in
-            if let i = data.places.firstIndex(where: { $0.id == place.id }) {
-                data.places[i] = place
-            } else {
-                data.places.append(place)
-            }
-        }
+        store.update(isNew ? "Add Place" : "Edit Place") { $0.save(place) }
         discard()
         return place
     }
