@@ -8,6 +8,7 @@ struct CampadreApp: App {
     @State private var files: MapFiles
     @State private var planner: TripPlanner
     @State private var window = MainWindow()
+    @State private var updates = AppUpdates()
     @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
 
     init() {
@@ -37,7 +38,7 @@ struct CampadreApp: App {
                 }
         }
         .defaultSize(width: 1240, height: 780)
-        .commands { AppCommands(store: store, files: files, planner: planner, window: window) }
+        .commands { AppCommands(store: store, files: files, planner: planner, window: window, updates: updates) }
 
         Window("Campadre Help", id: HelpView.window) {
             HelpView().followsTheme()
@@ -48,8 +49,17 @@ struct CampadreApp: App {
         // The Help menu already opens it.
         .commandsRemoved()
 
+        Window("About Campadre", id: AboutView.window) {
+            AboutView().windowMinimizeBehavior(.disabled).followsTheme()
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+
         Settings {
-            SettingsView(store: store)
+            SettingsView(store: store, updates: updates)
                 .environment(store)
                 .followsTheme()
         }

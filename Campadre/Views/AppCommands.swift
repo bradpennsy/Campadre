@@ -22,12 +22,18 @@ struct AppCommands: Commands {
     let files: MapFiles
     let planner: TripPlanner
     let window: MainWindow
+    let updates: AppUpdates
 
     @AppStorage(PreferenceKey.mode) private var mode = AppMode.visited
     @Environment(\.openWindow) private var openWindow
     @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About Campadre", systemImage: "info.circle") { openWindow(id: AboutView.window) }
+            Button("Check for Updates…", systemImage: "arrow.triangle.2.circlepath") { updates.check() }
+                .disabled(!updates.canCheck)
+        }
         CommandGroup(replacing: .newItem) {
             Button("New Trip…", systemImage: "plus") { onTrips { planner.newTrip() } }
                 .keyboardShortcut("n")

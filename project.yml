@@ -7,9 +7,12 @@ options:
 settings:
   SWIFT_VERSION: "6.0"
   SWIFT_STRICT_CONCURRENCY: complete
-  # Signed to run on this Mac only; no developer account needed.
+  # Signed without an Apple developer account, so macOS asks before it opens a downloaded copy the first time.
   CODE_SIGN_STYLE: Manual
   CODE_SIGN_IDENTITY: "-"
+packages:
+  Sparkle:
+    path: Packages/Sparkle
 targets:
   Campadre:
     type: application
@@ -18,6 +21,8 @@ targets:
       - path: Campadre
         excludes:
           - "**/.DS_Store"
+    dependencies:
+      - package: Sparkle
     info:
       path: Campadre/Info.plist
       properties:
@@ -26,6 +31,17 @@ targets:
         CFBundleVersion: "1"
         LSApplicationCategoryType: public.app-category.travel
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        # Updates. The list of versions is a file in the newest release on GitHub.
+        SUFeedURL: https://github.com/bradpennsy/Campadre/releases/latest/download/appcast.xml
+        SUEnableAutomaticChecks: true
+        SUAutomaticallyUpdate: true
+        # Both the list and the download have to be signed with the key this belongs to. See scripts/release.sh.
+        SUPublicEDKey: SstvePgKzDk7oLGNEhDtsUt+rjMES8MISjwidSHsJsI=
+        SURequireSignedFeed: true
+        SURequireFeedBundleIdentifier: true
+        SUVerifyUpdateBeforeExtraction: true
+        # Installer packages would run with full control of the Mac. Campadre never needs one.
+        SUAllowsPackageUpdates: false
         # Backups are folders holding the map and its photos; this makes Finder show each as one file.
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.bradpennsy.campadre.backup

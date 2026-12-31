@@ -35,18 +35,30 @@ It has light and dark themes, larger text sizes and a built-in guide.
 
 Planning works without internet. New drive times fill in once you're back online.
 
-## Build it
+## Install it
 
-There's no ready-made download yet. You need a Mac with macOS 15 or later and Xcode (last built with Xcode 27.3).
+You need a Mac with macOS 15 or later.
 
-1. Open `Campadre.xcodeproj` in Xcode.
-2. Press Command-R.
+1. [Download Campadre](https://github.com/bradpennsy/Campadre/releases/latest/download/Campadre.zip) and open the file.
+2. Drag Campadre to your Applications folder, then open it from there.
+3. The first time, macOS says it can't verify Campadre, because it isn't registered with Apple. Click Done, open System Settings > Privacy & Security, scroll down and click **Open Anyway**.
 
-You don't need a paid Apple developer account.
+New versions install by themselves when you quit. You can turn that off in Settings. What changed in each one is on the [releases page](https://github.com/bradpennsy/Campadre/releases).
+
+## Build it yourself
+
+You need macOS 15 or later and [Xcode](https://apps.apple.com/app/xcode/id497799835), which is free (last built with Xcode 27.3). You don't need a paid Apple developer account.
+
+1. On this page, click **Code**, then **Download ZIP**, and open the file. Or clone it with Git.
+2. Open Terminal, type `cd` and a space, drag the Campadre folder onto the window, and press Return.
+3. Run `scripts/build.sh`. The first time takes a few minutes.
+4. Drag Campadre from the new `build` folder to your Applications folder.
+
+To change the code, open `Campadre.xcodeproj` in Xcode and press Command-R to run it. Then turn off *Update automatically* in Settings, or the next release will replace your version.
 
 ## Your data
 
-Your map stays on your Mac, in `~/Library/Application Support/Campadre`. There's no account and no tracking. The app goes online for Apple's maps, place search and drive times, and Street View opens Google's website.
+Your map stays on your Mac, in `~/Library/Application Support/Campadre`. There's no account and no tracking. The app goes online for Apple's maps, place search and drive times, and once a day to look for a new version on GitHub. Street View opens Google's website.
 
 ## For developers
 
@@ -55,10 +67,13 @@ Your map stays on your Mac, in `~/Library/Application Support/Campadre`. There's
 - The Xcode project is generated from `project.yml`. After adding a file, run `xcodegen generate` ([XcodeGen](https://github.com/yonaskolb/XcodeGen)).
 - To try the app with a separate map, launch it with `-TravelDataFolder <folder>`.
 - `scripts/make-icon.sh` redraws the app icon.
+- `scripts/release.sh` makes a release and signs it. Only the Mac with the signing key can.
 
 ## Credits
 
 The state outlines come from [us-atlas](https://github.com/topojson/us-atlas) by Michael Bostock, based on US Census Bureau maps. It's under the [ISC license](Campadre/Resources/us-atlas-LICENSE.txt).
+
+Updates are installed by [Sparkle](https://sparkle-project.org), under the [MIT license and others](Campadre/Resources/Sparkle-LICENSE.txt).
 
 ## License
 

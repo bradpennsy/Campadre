@@ -70,6 +70,11 @@ struct HelpView: View {
             "Choose Bigger Text from the View menu, or press Command and the plus key.",
             "Settings has light and dark colors, and a satellite view for the maps.",
         ]),
+        Topic(icon: "arrow.down.circle.fill", title: "Get new versions", steps: [
+            "Campadre looks for a new version once a day and installs it when you quit. Your map and trips stay as they are.",
+            "To look now, choose Check for Updates from the Campadre menu.",
+            "To be in charge of it yourself, turn off Update automatically in Settings.",
+        ]),
     ]
 
     @AppStorage(PreferenceKey.textSize) private var textSize = TextSize.standard

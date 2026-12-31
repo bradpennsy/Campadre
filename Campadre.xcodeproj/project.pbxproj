@@ -39,6 +39,7 @@
 		4B7BFDA7B546679D27063B7A /* UndoHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEEAEC0D75B856B2A00EA42D /* UndoHistory.swift */; };
 		4D1A3AD7D460B82259FB629C /* MapDrag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E86F255A0E0259989893BAB /* MapDrag.swift */; };
 		4D2694C98D76350F64DF9250 /* CalendarDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FEF92B7D444E284E4C49396 /* CalendarDay.swift */; };
+		4FB4BDC0669594D4BBF0C246 /* AppUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D8706AA9A147C4E1E0B5CC2 /* AppUpdates.swift */; };
 		5615720F91BE99701020A339 /* UndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F63BDACE58BA371DB8001D7 /* UndoTests.swift */; };
 		5C93EED631ADAF61613311FA /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7ADFE8D1AA0C51CC9F8D812 /* HelpView.swift */; };
 		5EA055599A4118D9B937A7DB /* PlaceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D3EE99FE12EB961250E34F4 /* PlaceSearch.swift */; };
@@ -49,6 +50,7 @@
 		65DB26496A59DB6E56034356 /* DayField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26E095378FC401B3CC729341 /* DayField.swift */; };
 		67CEEAB88DBAC197F40A1D96 /* us-atlas-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7D86F833A6B4A9561CD076CC /* us-atlas-LICENSE.txt */; };
 		6955111D628E11F5BD1EC580 /* AddressSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20485ECB0931496CE20949A2 /* AddressSheet.swift */; };
+		724358DBA60E319B3BEA5BEA /* Sparkle-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 05DDC12277F25C08B391685B /* Sparkle-LICENSE.txt */; };
 		7C92C0EF17D7CC439196D98A /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD8A86D892FC8465A5D6643 /* Backup.swift */; };
 		7CE98CE90EDDE9224075073C /* TripList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4FFED8390DD4748A4E8B84A /* TripList.swift */; };
 		7F8F007AC9A5AC263B90DDAB /* PhotoSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 566F97C37F38C6E26D282428 /* PhotoSection.swift */; };
@@ -65,8 +67,10 @@
 		992AF8E89A269AC984EA20DB /* PhotoFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0CB9DC45F6277B092CBAFD7 /* PhotoFiles.swift */; };
 		9A85DF09705DB222F9C6CF5B /* TravelDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 328381207DB83A46598D4BBE /* TravelDataTests.swift */; };
 		A37C026C824833467B9D3972 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8F9F22EC8E1134C9EBCF6B /* ContentView.swift */; };
+		A87F6B775B685D6B9FF2051D /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53615580DA4523D12AB561E5 /* AboutView.swift */; };
 		A94DD49DB88105ABCDAF801F /* CalendarDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FEF92B7D444E284E4C49396 /* CalendarDay.swift */; };
 		AA29B720931032087C1DD853 /* StartPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 672D105BB9C85511DF5A85B3 /* StartPoint.swift */; };
+		ACDB8DC6F432D3BF5B686228 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = E43ABC84FB0083FA00F4146D /* Sparkle */; };
 		B0AE24043CA4AC89BC2D7748 /* TripSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11726023E3CC8FC59CB462C4 /* TripSheets.swift */; };
 		B28D36AC055D1DF1D4815414 /* StateShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9515E4477D70A1B1F0B34375 /* StateShapes.swift */; };
 		B646A4D0FA7946C6730842B2 /* StreetViewLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65A71D091B6CF6BAFA89D3F3 /* StreetViewLinkTests.swift */; };
@@ -96,6 +100,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		05DDC12277F25C08B391685B /* Sparkle-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Sparkle-LICENSE.txt"; sourceTree = "<group>"; };
 		064284CE0CEB4C99B67D65EA /* StartPointTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartPointTests.swift; sourceTree = "<group>"; };
 		066E362C2433911615CB5DEC /* TripPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripPlanner.swift; sourceTree = "<group>"; };
 		08315FA27E2C914AB8126A90 /* Trip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Trip.swift; sourceTree = "<group>"; };
@@ -115,6 +120,7 @@
 		3987B17D1BA07036D968B5A5 /* TravelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelStore.swift; sourceTree = "<group>"; };
 		4B075D56974F5D5DA89463D8 /* StayIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StayIconTests.swift; sourceTree = "<group>"; };
 		50AC3B84A541B2E7E8B5F37C /* RankingList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankingList.swift; sourceTree = "<group>"; };
+		53615580DA4523D12AB561E5 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		5443F96309D424F850A1C6FA /* AppCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCommands.swift; sourceTree = "<group>"; };
 		554BD308F244BC844F5C1910 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		566F97C37F38C6E26D282428 /* PhotoSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoSection.swift; sourceTree = "<group>"; };
@@ -126,6 +132,7 @@
 		672D105BB9C85511DF5A85B3 /* StartPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartPoint.swift; sourceTree = "<group>"; };
 		6BDBBA90FBD853398CB5C640 /* StateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateView.swift; sourceTree = "<group>"; };
 		6D3EE99FE12EB961250E34F4 /* PlaceSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceSearch.swift; sourceTree = "<group>"; };
+		6D8706AA9A147C4E1E0B5CC2 /* AppUpdates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdates.swift; sourceTree = "<group>"; };
 		7839E446960D535BEB9B1F4C /* TravelStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelStoreTests.swift; sourceTree = "<group>"; };
 		7B4F0099B40030D398DDEC1D /* StreetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreetView.swift; sourceTree = "<group>"; };
 		7D86F833A6B4A9561CD076CC /* us-atlas-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "us-atlas-LICENSE.txt"; sourceTree = "<group>"; };
@@ -157,6 +164,7 @@
 		D493352810150CC0243EA4AF /* UnsavedWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsavedWork.swift; sourceTree = "<group>"; };
 		D7ADFE8D1AA0C51CC9F8D812 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		D939D77D053725EB44C64674 /* DriveTimesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveTimesTests.swift; sourceTree = "<group>"; };
+		E256CA69198091C04F750FDC /* Sparkle */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Sparkle; path = Packages/Sparkle; sourceTree = SOURCE_ROOT; };
 		E482D40DC93C7AF2C49C7156 /* Colors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Colors.swift; sourceTree = "<group>"; };
 		E50E7D081EA1EA04085FF7AD /* TripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripView.swift; sourceTree = "<group>"; };
 		EB2A4FA63FEB506B662A30C5 /* StreetViewLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreetViewLink.swift; sourceTree = "<group>"; };
@@ -167,6 +175,17 @@
 		F41AE59CAE050C497DFDA848 /* CalendarDayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDayTests.swift; sourceTree = "<group>"; };
 		FD2B9E6BB9C93088A7F30B42 /* SidebarFooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarFooter.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		88960E2F7610DFDBB8A9CF4A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ACDB8DC6F432D3BF5B686228 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		267F36F1CB3354C7467578F7 /* Campadre */ = {
@@ -215,6 +234,14 @@
 			path = Geo;
 			sourceTree = "<group>";
 		};
+		7A1A8317382A0B76708B3292 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				E256CA69198091C04F750FDC /* Sparkle */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
 		8583E359DA88102EABFAF50E /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -227,6 +254,7 @@
 		A47AAD6F0451C26AF5F87285 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				05DDC12277F25C08B391685B /* Sparkle-LICENSE.txt */,
 				D0030F5D18475B93F7D81301 /* states-10m.json */,
 				7D86F833A6B4A9561CD076CC /* us-atlas-LICENSE.txt */,
 			);
@@ -237,6 +265,7 @@
 			isa = PBXGroup;
 			children = (
 				267F36F1CB3354C7467578F7 /* Campadre */,
+				7A1A8317382A0B76708B3292 /* Packages */,
 				E0AF32BEA53128BE9DF78BEE /* Tests */,
 				8583E359DA88102EABFAF50E /* Products */,
 			);
@@ -245,9 +274,11 @@
 		BA3C4CD30D7474F4D42B5ACC /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				53615580DA4523D12AB561E5 /* AboutView.swift */,
 				20485ECB0931496CE20949A2 /* AddressSheet.swift */,
 				5443F96309D424F850A1C6FA /* AppCommands.swift */,
 				23A40EBDC6731694B92DC638 /* AppDelegate.swift */,
+				6D8706AA9A147C4E1E0B5CC2 /* AppUpdates.swift */,
 				9A11381F9271B124888D6C09 /* ArrivalCard.swift */,
 				6192711D67A2D353712DE3C8 /* CappedHeight.swift */,
 				E482D40DC93C7AF2C49C7156 /* Colors.swift */,
@@ -328,6 +359,7 @@
 			buildPhases = (
 				490DD5CADB287789E2901385 /* Sources */,
 				54B8C0DC6EBB093841C95152 /* Resources */,
+				88960E2F7610DFDBB8A9CF4A /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -335,6 +367,7 @@
 			);
 			name = Campadre;
 			packageProductDependencies = (
+				E43ABC84FB0083FA00F4146D /* Sparkle */,
 			);
 			productName = Campadre;
 			productReference = 659E96E68FE08DB140612C56 /* Campadre.app */;
@@ -366,6 +399,9 @@
 			);
 			mainGroup = B4249583228897D9E4AFE4A5;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				263AA248078E0BE344486DB1 /* XCLocalSwiftPackageReference "Packages/Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 8583E359DA88102EABFAF50E /* Products */;
 			projectDirPath = "";
@@ -383,6 +419,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				166A9128FCE59AC3BA53996A /* Assets.xcassets in Resources */,
+				724358DBA60E319B3BEA5BEA /* Sparkle-LICENSE.txt in Resources */,
 				FD817A1B3034DFB0DCF4CB84 /* states-10m.json in Resources */,
 				67CEEAB88DBAC197F40A1D96 /* us-atlas-LICENSE.txt in Resources */,
 			);
@@ -441,9 +478,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A87F6B775B685D6B9FF2051D /* AboutView.swift in Sources */,
 				6955111D628E11F5BD1EC580 /* AddressSheet.swift in Sources */,
 				FC5E8AE68E9E0781C6D972D3 /* AppCommands.swift in Sources */,
 				DCF180079E1B7EBF1873C594 /* AppDelegate.swift in Sources */,
+				4FB4BDC0669594D4BBF0C246 /* AppUpdates.swift in Sources */,
 				409559B35EF9A8E55A6CA7DD /* ArrivalCard.swift in Sources */,
 				7C92C0EF17D7CC439196D98A /* Backup.swift in Sources */,
 				4D2694C98D76350F64DF9250 /* CalendarDay.swift in Sources */,
@@ -718,6 +757,20 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		263AA248078E0BE344486DB1 /* XCLocalSwiftPackageReference "Packages/Sparkle" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Sparkle;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		E43ABC84FB0083FA00F4146D /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = F469494EE7061A1E20746141 /* Project object */;
 }
