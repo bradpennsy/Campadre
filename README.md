@@ -63,7 +63,8 @@ Your map stays on your Mac, in `~/Library/Application Support/Campadre`. There's
 ## For developers
 
 - `Campadre/Model` holds the data, saving and undo. `Campadre/Geo` holds the map shapes, place search and drive times. `Campadre/Views` is the interface, in SwiftUI.
-- Press Command-U to run the tests. They never touch your own map.
+- Press Command-U to run the quick tests. `Checks/all.sh` runs every test, including ones that click through the app in a hidden window. None of them touch your own map.
+- [How Campadre behaves, and why](docs/design.md) explains the rules to keep to. [CLAUDE.md](CLAUDE.md) is a guide to the code, written for Claude Code but useful to anyone.
 - The Xcode project is generated from `project.yml`. After adding a file, run `xcodegen generate` ([XcodeGen](https://github.com/yonaskolb/XcodeGen)).
 - To try the app with a separate map, launch it with `-TravelDataFolder <folder>`.
 - `scripts/make-icon.sh` redraws the app icon.

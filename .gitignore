@@ -3,6 +3,10 @@ xcuserdata/
 build/
 DerivedData/
 
+# Notes for Claude Code that stay on one Mac
+CLAUDE.local.md
+.claude/settings.local.json
+
 # Never commit anyone's own map or backups
 travel*.json
 drives.json
